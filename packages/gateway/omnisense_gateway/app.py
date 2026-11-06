@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
 from omnisense_model_plugins import ModelPluginManifest
 from omnisense_osip import ActionProposal, ContextUpdate, ModelCapabilityDescriptor, PerceptPacket
 from pydantic import BaseModel, ConfigDict
 
 from omnisense_gateway.capability_gate import CapabilityGateError
 from omnisense_gateway.dashboard import DashboardSnapshot
+from omnisense_gateway.metrics import OPENMETRICS_MEDIA_TYPE, render_openmetrics
 from omnisense_gateway.state import GatewayState
 
 
@@ -93,6 +94,29 @@ def create_app(state: GatewayState | None = None) -> FastAPI:
         room: Annotated[str | None, Query(min_length=1)] = None,
     ) -> DashboardSnapshot:
         return gateway_state.dashboard_snapshot(room=room)
+
+    @app.get(
+        "/metrics",
+        response_class=Response,
+        responses={
+            200: {
+                "content": {
+                    "application/openmetrics-text": {
+                        "schema": {"type": "string"},
+                    }
+                },
+                "description": "OpenMetrics 1.0 gateway runtime metrics.",
+            }
+        },
+    )
+    async def metrics() -> Response:
+        return Response(
+            content=render_openmetrics(
+                gateway_state.runtime_counters(),
+                gateway_state.recent_percept_latency(),
+            ),
+            media_type=OPENMETRICS_MEDIA_TYPE,
+        )
 
     @app.websocket("/ws/events")
     async def event_stream(websocket: WebSocket) -> None:

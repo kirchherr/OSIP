@@ -1373,6 +1373,7 @@ Akzeptanzkriterien:
 - `POST /v1/models/register` funktioniert,
 - `POST /v1/percepts` publiziert auf Bus,
 - `GET /v1/context/current` liefert aktuellen Zustand,
+- `GET /metrics` liefert aggregierte Gateway-Metriken als OpenMetrics 1.0 ohne Scan der Kontext-Historie,
 - `/ws/events` streamt Ereignisse,
 - SDK kann Percepts senden.
 

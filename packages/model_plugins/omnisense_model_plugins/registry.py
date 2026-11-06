@@ -99,6 +99,9 @@ class ModelPluginRegistry:
         for manifest in manifests:
             self.register(manifest)
 
+    def __len__(self) -> int:
+        return len(self._manifests)
+
     def register(
         self,
         manifest: ModelPluginManifest | Mapping[str, Any],

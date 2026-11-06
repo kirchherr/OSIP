@@ -5,14 +5,16 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
-from omnisense_gateway import create_app
+from omnisense_gateway import GatewayState, create_app
 from omnisense_model_plugins import ModelPluginManifest
 from omnisense_osip import LatencyProfile, ModelCapabilityDescriptor, PerceptPacket
 from omnisense_sdk import OmniSensePublisher
 from omnisense_sim import ScenarioLoader
 from omnisense_sim.clocks import SimulatedClock
 from omnisense_sim.percept_generators import build_percept_packet
+from prometheus_client.openmetrics.parser import text_string_to_metric_families
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIO_DIR = ROOT / "scenarios"
@@ -134,6 +136,99 @@ def test_gateway_dashboard_snapshot_reports_runtime_state() -> None:
         "action.notify.local",
         "action.hvac.ventilation_boost",
     ]
+
+
+def scrape_gateway_metrics(client: TestClient) -> dict[str, tuple[str, float]]:
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == (
+        "application/openmetrics-text; version=1.0.0; charset=utf-8"
+    )
+    assert response.text.endswith("# EOF\n")
+    samples: dict[str, tuple[str, float]] = {}
+    for family in text_string_to_metric_families(response.text):  # type: ignore[no-untyped-call]
+        for sample in family.samples:
+            assert sample.labels == {}
+            samples[sample.name] = family.type, sample.value
+    return samples
+
+
+def test_gateway_metrics_expose_only_completed_pipeline_activity() -> None:
+    client = TestClient(create_app())
+    payloads = kitchen_percept_payloads()
+    expected = {
+        "osip_gateway_models_registered": ("gauge", 0.0),
+        "osip_gateway_model_plugins_registered": ("gauge", 0.0),
+        "osip_gateway_percepts_ingested_total": ("counter", 0.0),
+        "osip_gateway_contexts_emitted_total": ("counter", 0.0),
+        "osip_gateway_action_proposals_emitted_total": ("counter", 0.0),
+        "osip_gateway_recent_percept_latency_samples": ("gauge", 0.0),
+    }
+    assert scrape_gateway_metrics(client) == expected
+    assert client.post("/v1/percepts", json=payloads[0]).status_code == 403
+    assert scrape_gateway_metrics(client) == expected
+
+    register_capabilities(client, payloads)
+    capability = capabilities_for_payloads(payloads)[0]
+    manifest = ModelPluginManifest(
+        plugin_id=capability.model_id,
+        display_name=capability.display_name,
+        version=capability.version,
+        capability=capability,
+    )
+    manifest_payload = manifest.model_dump(mode="json", exclude_none=True)
+    for _ in range(2):
+        assert client.post("/v1/model-plugins/register", json=manifest_payload).is_success
+
+    latencies_ms = [10 * index for index in range(1, len(payloads) + 1)]
+    for payload, latency_ms in zip(payloads, latencies_ms, strict=True):
+        assert client.post("/v1/percepts", json=payload | {"latency_ms": latency_ms}).is_success
+
+    samples = scrape_gateway_metrics(client)
+    assert samples == {
+        "osip_gateway_models_registered": ("gauge", len(capabilities_for_payloads(payloads))),
+        "osip_gateway_model_plugins_registered": ("gauge", 1),
+        "osip_gateway_percepts_ingested_total": ("counter", len(payloads)),
+        "osip_gateway_contexts_emitted_total": ("counter", len(payloads)),
+        "osip_gateway_action_proposals_emitted_total": ("counter", 2),
+        "osip_gateway_recent_percept_latency_samples": ("gauge", len(payloads)),
+        "osip_gateway_recent_percept_latency_min_seconds": ("gauge", 0.01),
+        "osip_gateway_recent_percept_latency_max_seconds": ("gauge", 0.04),
+        "osip_gateway_recent_percept_latency_avg_seconds": ("gauge", 0.025),
+    }
+    assert scrape_gateway_metrics(client) == samples
+
+
+def test_gateway_metrics_scrape_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    state = GatewayState()
+    client = TestClient(create_app(state))
+    payload = kitchen_percept_payloads()[0]
+    register_capabilities(client, [payload])
+
+    for index in range(51):
+        sample = payload | {"id": f"metric_percept_{index}", "latency_ms": index}
+        assert client.post("/v1/percepts", json=sample).is_success
+
+    def reject_graph_scan() -> None:
+        pytest.fail("metrics scrape must not scan context history")
+
+    monkeypatch.setattr(state.context_graph, "updates", reject_graph_scan)
+    samples = scrape_gateway_metrics(client)
+    assert samples["osip_gateway_percepts_ingested_total"] == ("counter", 51)
+    assert samples["osip_gateway_recent_percept_latency_samples"] == ("gauge", 50)
+    assert samples["osip_gateway_recent_percept_latency_min_seconds"] == ("gauge", 0.001)
+
+
+def test_gateway_metrics_omit_unrepresentable_latency() -> None:
+    client = TestClient(create_app())
+    payload = kitchen_percept_payloads()[0]
+    register_capabilities(client, [payload])
+    assert client.post("/v1/percepts", json=payload | {"latency_ms": 10**310}).is_success
+
+    samples = scrape_gateway_metrics(client)
+    assert samples["osip_gateway_percepts_ingested_total"] == ("counter", 1)
+    assert samples["osip_gateway_recent_percept_latency_samples"] == ("gauge", 0)
+    assert "osip_gateway_recent_percept_latency_avg_seconds" not in samples
 
 
 def test_gateway_registers_model_plugin_and_accepts_declared_percepts() -> None:

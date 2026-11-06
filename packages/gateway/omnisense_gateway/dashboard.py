@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from sys import float_info
 
 from omnisense_context import ContextGraphStats
 from omnisense_osip import ActionProposal, ContextUpdate, PerceptPacket
@@ -51,9 +52,11 @@ class DashboardSnapshot(OSIPModel):
 def summarize_latency(percepts: tuple[PerceptPacket, ...]) -> LatencySummary:
     """Summarize latency from a bounded recent-percept window."""
 
-    if not percepts:
+    latencies = tuple(
+        percept.latency_ms for percept in percepts if percept.latency_ms <= float_info.max
+    )
+    if not latencies:
         return LatencySummary(count=0)
-    latencies = tuple(percept.latency_ms for percept in percepts)
     return LatencySummary(
         count=len(latencies),
         min_ms=min(latencies),

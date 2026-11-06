@@ -1396,6 +1396,24 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/metrics": {
+      "get": {
+        "operationId": "metrics_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/openmetrics-text": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OpenMetrics 1.0 gateway runtime metrics."
+          }
+        },
+        "summary": "Metrics"
+      }
+    },
     "/v1/context/current": {
       "get": {
         "operationId": "current_context_v1_context_current_get",

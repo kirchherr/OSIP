@@ -21,6 +21,7 @@ inside one FastAPI application for local demos and tests.
 - `GET /v1/dashboard/snapshot`: returns a machine-readable dashboard snapshot
   with registered models, plug-ins, current context, context graph stats,
   recent percepts, recent action proposals, counters, and latency summary.
+- `GET /metrics`: process-local gateway telemetry in OpenMetrics 1.0 text.
 - `GET /openapi.json`: FastAPI-generated OpenAPI contract.
 - `WS /ws/events`: streams gateway events such as model registrations, ingested
   percepts, context updates, and action proposals.
@@ -59,6 +60,31 @@ keeps tests hardware-free. It exposes:
 - context graph update/entity/event counts,
 - recent percepts and recent action proposals,
 - runtime counters and recent percept latency summary.
+
+## Runtime Metrics
+
+Scrape `/metrics` on each gateway instance with an
+[OpenMetrics 1.0](https://prometheus.io/docs/specs/om/open_metrics_spec/)-capable
+collector. The endpoint always returns
+`application/openmetrics-text; version=1.0.0; charset=utf-8`.
+
+| Metric | Type | Meaning |
+| --- | --- | --- |
+| `osip_gateway_models_registered` | Gauge | Current model capabilities |
+| `osip_gateway_model_plugins_registered` | Gauge | Current plug-in manifests |
+| `osip_gateway_percepts_ingested_total` | Counter | Percepts that completed gateway processing |
+| `osip_gateway_contexts_emitted_total` | Counter | Context updates from completed processing |
+| `osip_gateway_action_proposals_emitted_total` | Counter | Proposals from completed processing, not executed actions |
+| `osip_gateway_recent_percept_latency_samples` | Gauge | Reported latency samples in the latest 50-entry window |
+| `osip_gateway_recent_percept_latency_{min,max,avg}_seconds` | Gauges | Minimum, maximum, and mean of reported `latency_ms`, converted to seconds |
+
+The latency gauges summarize values reported by models or adapters, not gateway
+processing time or an end-to-end deadline. Values outside the finite floating-point
+range are omitted; the minimum, maximum, and mean are absent without usable
+samples. Capability rejections do not enter the window or increment pipeline
+counters. Counters reset on restart. Scrapes do not read context history or
+expose payloads or identifiers as labels. The endpoint has no built-in
+authentication; restrict it to the internal monitoring network.
 
 ## Safety Boundary
 

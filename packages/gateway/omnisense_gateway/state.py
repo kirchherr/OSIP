@@ -26,7 +26,12 @@ from omnisense_osip import (
 from pydantic import BaseModel
 
 from omnisense_gateway.capability_gate import CapabilityGate
-from omnisense_gateway.dashboard import DashboardCounters, DashboardSnapshot, summarize_latency
+from omnisense_gateway.dashboard import (
+    DashboardCounters,
+    DashboardSnapshot,
+    LatencySummary,
+    summarize_latency,
+)
 
 DEFAULT_GATEWAY_FACTS: dict[str, ScalarFact] = {
     "hvac.available": True,
@@ -138,6 +143,18 @@ class GatewayState:
             return self.current_context_by_room.get(room)
         return self.latest_context
 
+    def runtime_counters(self) -> DashboardCounters:
+        return DashboardCounters(
+            models_registered=len(self.models),
+            model_plugins_registered=len(self.model_plugins),
+            percepts_ingested=self._percepts_ingested,
+            contexts_emitted=self._contexts_emitted,
+            action_proposals_emitted=self._action_proposals_emitted,
+        )
+
+    def recent_percept_latency(self) -> LatencySummary:
+        return summarize_latency(tuple(self._recent_percepts))
+
     def dashboard_snapshot(self, *, room: str | None = None) -> DashboardSnapshot:
         context = self.current_context(room)
         recent_percepts = tuple(
@@ -147,13 +164,7 @@ class GatewayState:
         )
         return DashboardSnapshot(
             generated_at=self.context_graph.snapshot().generated_at,
-            counters=DashboardCounters(
-                models_registered=len(self.models),
-                model_plugins_registered=len(self.model_plugins.manifests()),
-                percepts_ingested=self._percepts_ingested,
-                contexts_emitted=self._contexts_emitted,
-                action_proposals_emitted=self._action_proposals_emitted,
-            ),
+            counters=self.runtime_counters(),
             registered_models=tuple(sorted(self.models)),
             registered_plugins=tuple(
                 manifest.plugin_id for manifest in self.model_plugins.manifests()
