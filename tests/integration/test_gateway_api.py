@@ -7,7 +7,9 @@ from typing import Any
 
 import httpx
 import pytest
+import yaml
 from fastapi.testclient import TestClient
+from omnisense_benchmarks import ScenarioBenchmarkRunner
 from omnisense_decision import ActionContractRegistry, ContractMatch, DecisionProfile
 from omnisense_gateway import GatewayState, create_app
 from omnisense_model_plugins import ModelPluginManifest
@@ -180,13 +182,16 @@ class GatewayTestProfile:
 
 
 @pytest.mark.parametrize("provide_fact", [False, True])
-def test_gateway_binds_custom_profile_without_rooms_demo_facts(provide_fact: bool) -> None:
+async def test_gateway_and_replay_bind_custom_profile_without_rooms_demo_facts(
+    provide_fact: bool, tmp_path: Path
+) -> None:
     registry = ApplicationProfileRegistry.with_defaults()
     registry.register(GatewayTestProfile())
+    facts = {"notification.available": True} if provide_fact else {}
     state = GatewayState(
         application_profile="xxx",
         profile_registry=registry,
-        facts={"notification.available": True} if provide_fact else None,
+        facts=facts,
     )
     client = TestClient(create_app(state))
     payload = kitchen_percept_payloads()[0] | {
@@ -209,6 +214,35 @@ def test_gateway_binds_custom_profile_without_rooms_demo_facts(provide_fact: boo
         assert proposal["requires_confirmation"] is True
     else:
         assert body["action_proposals"] == []
+
+    scenario_path = tmp_path / "test_signal.yaml"
+    scenario = {
+        "id": "test_signal",
+        "name": "Explicit profile facts",
+        "application_profile": "xxx",
+        "room": "kitchen",
+        "duration_ms": 100,
+        "expected_contexts": ["context.test_signal"],
+        "expected_actions": ["action.test.report"] if provide_fact else [],
+        "percepts": [
+            {
+                "at_ms": 0,
+                "source_model": payload["source_model"],
+                "modality": payload["modality"],
+                "location": payload["location"],
+                "claims": payload["claims"],
+            }
+        ],
+    }
+    if provide_fact:
+        scenario["decision_facts"] = facts
+    scenario_path.write_text(yaml.safe_dump(scenario), encoding="utf-8")
+    replay = await ScenarioBenchmarkRunner(tmp_path, profile_registry=registry).run_scenario(
+        scenario_path
+    )
+    assert replay.passed
+    assert replay.proposed_actions == tuple(p["action_id"] for p in body["action_proposals"])
+    assert replay.action_contract_blocks == (0 if provide_fact else 1)
 
 
 def test_gateway_rejects_unregistered_profile_at_startup() -> None:
@@ -403,6 +437,33 @@ def test_gateway_registers_model_plugin_and_accepts_declared_percepts() -> None:
     assert snapshot_response.status_code == 200
     assert snapshot_response.json()["counters"]["model_plugins_registered"] == 1
     assert snapshot_response.json()["registered_plugins"] == [capability.model_id]
+
+
+@pytest.mark.parametrize("allowed", [[], ["physical-ai", "rooms"]])
+def test_plugin_registration_checks_scope_before_mutation(allowed: list[str]) -> None:
+    state = GatewayState()
+    client = TestClient(create_app(state))
+    payload = kitchen_percept_payloads()[0]
+    capability = capabilities_for_payloads([payload])[0]
+    manifest = ModelPluginManifest(
+        plugin_id=capability.model_id,
+        display_name="Test plug-in",
+        version="1",
+        capability=capability,
+    ).model_dump(mode="json", exclude_none=True)
+    endpoint = "/v1/model-plugins/register"
+    foreign = manifest | {"application_profiles": ["physical-ai"], "version": "2"}
+    assert client.post(endpoint, json=foreign).status_code == 403
+    assert not state.models and len(state.model_plugins) == 0
+    assert client.post("/v1/percepts", json=payload).status_code == 403
+
+    assert client.post(endpoint, json=manifest | {"application_profiles": allowed}).is_success
+    previous = state.model_plugins.registration(capability.model_id)
+    assert previous is not None
+    assert client.post(endpoint, json=foreign).status_code == 403
+    assert state.model_plugins.registration(capability.model_id) is previous
+    assert state.models[capability.model_id] == capability
+    assert client.post("/v1/percepts", json=payload).is_success
 
 
 def test_gateway_rejects_percepts_from_unregistered_model() -> None:

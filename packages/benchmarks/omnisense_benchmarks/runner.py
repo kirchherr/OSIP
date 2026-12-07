@@ -16,12 +16,6 @@ from omnisense_sim import ReplayRunner, ScenarioDefinition, ScenarioLoader
 
 from omnisense_benchmarks.metrics import PercentileSummary, percentile_summary
 
-DEFAULT_BENCHMARK_FACTS = {
-    "hvac.available": True,
-    "notification.available": True,
-    "speaker.available": True,
-}
-
 
 @dataclass(frozen=True, slots=True)
 class BenchmarkGateResult:
@@ -202,7 +196,7 @@ class ScenarioBenchmarkRunner:
             bus,
             application_profile=scenario.application_profile,
             profile_registry=DecisionProfileRegistry(self._profile_registry.decision_profiles()),
-            facts=DEFAULT_BENCHMARK_FACTS,
+            facts=scenario.decision_facts,
         )
         replay_runner = ReplayRunner(bus)
         replay = await replay_runner.run(scenario)

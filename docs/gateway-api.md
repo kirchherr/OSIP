@@ -34,7 +34,8 @@ unchanged; the gateway still emits proposals only.
   `ModelCapabilityDescriptor`, publishes it on the model capability bus topic,
   and streams a WebSocket event.
 - `POST /v1/model-plugins/register`: validates and stores a declarative
-  `ModelPluginManifest`, then registers its contained
+  `ModelPluginManifest` only if its profile list is empty or includes the
+  active profile (otherwise HTTP 403, including on replacement), then registers its contained
   `ModelCapabilityDescriptor` with the same capability gate.
 - `POST /v1/percepts`: validates a `PerceptPacket`, checks it against the
   registered `ModelCapabilityDescriptor`, publishes it on the bus, runs context
@@ -72,6 +73,11 @@ proposal logic.
 Model plug-in registration is a convenience boundary over the same gate. The
 gateway stores the manifest but does not import code, start processes, call
 HTTP endpoints, or access hardware.
+
+Both registration routes are trusted configuration interfaces for local
+simulation. The direct capability route has no manifest or profile allow-list;
+callers can also replace a model capability. Do not expose registration to
+untrusted producers without separate authentication and authorization.
 
 ## Dashboard Snapshot
 

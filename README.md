@@ -6,6 +6,10 @@ OSIP, the OmniSense Interchange Protocol, is the stable interface between
 sensory models, context/world fusion, bounded actions, and later learning from
 traceable decisions, actions, results, and outcomes.
 
+The [core design decision](docs/core-concept.md#what-belongs-in-osip) explains
+when to use OSIP instead of a direct rule, and which responsibilities belong to
+WoT, ROS 2 or an offline dataset exporter.
+
 The emergent autonomy design proposes auditable `goal.packet` generation from
 surprise, epistemic value, and digital homeostasis. Generated goals are never
 direct action permissions; they must pass profile policy, simulation, benchmark,

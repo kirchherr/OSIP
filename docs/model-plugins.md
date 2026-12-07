@@ -16,8 +16,8 @@ it does not execute plug-in code.
   `http_endpoint`,
 - `entrypoint`: required for live runtimes, not required for simulation stubs,
 - `application_profiles`: declared profile scope such as `rooms` or
-  `physical-ai`. The registry can filter listings by this field; gateway
-  registration does **not** yet enforce it as an allow-list.
+  `physical-ai`. An empty or omitted list means all profiles. The same
+  membership rule applies to registry filtering and gateway registration.
 - `requires_hardware` and `sandbox_required`,
 - optional license, source URI, tags, and metadata.
 
@@ -49,6 +49,11 @@ The registry rejects manifests where:
 the gateway registry, and registers the contained `ModelCapabilityDescriptor`
 with the existing capability gate. Percepts still pass through the same
 registered-model validation path before they reach context fusion.
+
+A manifest that excludes the active profile gets HTTP 403 before either
+registry changes or an event is published. A rejected replacement leaves the
+previous manifest and capability intact. This is a compatibility check on a
+declaration, not authentication or a grant of actuator access.
 
 This keeps the plug-in system open and extensible while preserving the OSIP
 rule that models declare their public outputs before producing runtime data.

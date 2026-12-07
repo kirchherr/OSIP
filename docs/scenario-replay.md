@@ -14,10 +14,19 @@ a virtual clock and publishes OSIP `PerceptPacket` objects onto the bus.
 
 ## Scenario Format
 
+`decision_facts` is an optional map of scalar precondition inputs used by the
+benchmark decision runtime. Omitted means no facts, not "all devices available".
+Existing scenarios that relied on implicit Rooms availability must declare it
+explicitly to reproduce earlier proposals. Expected actions are assertions;
+they never enable their own preconditions. For gateway comparisons, use the
+same percept location and pass the same facts to an explicitly configured gateway.
+
 ```yaml
 id: kitchen_burning_food
 name: Kitchen burning food scenario
 application_profile: rooms
+decision_facts:
+  hvac.available: true
 duration_ms: 3000
 room: kitchen
 expected_contexts:

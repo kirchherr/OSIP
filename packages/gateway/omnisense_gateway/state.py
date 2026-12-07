@@ -36,6 +36,10 @@ from omnisense_gateway.dashboard import (
 )
 
 
+class PluginProfileMismatch(ValueError):
+    """The manifest does not declare support for this gateway's profile."""
+
+
 class EventStream:
     """Small in-process WebSocket fan-out for gateway tests and demos."""
 
@@ -129,6 +133,11 @@ class GatewayState:
         self,
         manifest: ModelPluginManifest,
     ) -> ModelPluginRegistration:
+        if not manifest.supports_profile(self.application_profile):
+            raise PluginProfileMismatch(
+                f"plug-in '{manifest.plugin_id}' does not support "
+                f"profile '{self.application_profile}'"
+            )
         registration = self.model_plugins.register(manifest)
         await self.register_model(registration.manifest.capability)
         await self.events.broadcast("model.plugin_registered", registration)

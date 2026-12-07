@@ -1,6 +1,10 @@
 id: normal_cooking_no_alarm
 name: Normal cooking no alarm scenario
 application_profile: rooms
+decision_facts:
+  notification.available: true
+  hvac.available: true
+  speaker.available: true
 duration_ms: 3000
 room: kitchen
 expected_contexts: []

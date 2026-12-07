@@ -1,7 +1,7 @@
 # Masterplan.md — OmniSense Runtime
 
 > **Arbeitsdokument für Codex**  
-> Dieses Dokument ist die zentrale technische Leitlinie für die Entwicklung von **OmniSense Runtime**: einem offenen Echtzeit-Schnittstellensystem, in dem spezialisierte Sinnesmodelle Teilwahrnehmungen veröffentlichen, eine Kontext-Engine daraus einen dynamischen Raumzustand erzeugt und eine begrenzte Action Runtime autonome Reaktionen auslöst.
+> Dieses Dokument ist die technische Leitlinie für **OmniSense Runtime**: eine offene Referenzruntime, die Beobachtungen zu einem Kontext verbindet und anhand des aktiven Profils prüft, welche Aktion sie vorschlagen darf. Das ist keine Zusicherung harter Echtzeit oder physischer Ausführung.
 
 ---
 
@@ -11,7 +11,7 @@ Architekturweite Einordnung:
 
 > OSIP besteht aus einem domain-neutralen Grundkonzept und andockbaren Application Profiles. Der Kern beschreibt Perception, Context/World Model und Bounded Action. Profile wie Rooms, Physical AI oder spaeter Application XXX liefern Domain-Vokabular, Szenarien, Adapter und Safety-Regeln.
 
-> Ergänzend entsteht eine kontrollierte Experience & Learning Layer: OSIP kann aus Percepts, Context Updates, Entscheidungen, Actions, Ergebnissen und späteren Outcomes lernbare Erfahrungen extrahieren, damit zukünftige Modelle aus belegten Erkenntnissen trainiert, kalibriert und bewertet werden können.
+> Geplant ist ein Offline-Export für die Experience & Learning Layer. Er soll Entscheidungen, tatsächliche Ergebnisse und spätere Beobachtungen getrennt verknüpfen. Ein Vorschlag allein ist kein Trainingsbeispiel für eine erfolgreiche Aktion.
 
 > Als weitere Ebene entsteht emergente Autonomie: OSIP darf aus Surprise, epistemischem Wert und digitaler Homöostase eigene Zielhypothesen erzeugen. Diese Ziele bleiben jedoch auditierbare `goal.packet`-Kandidaten und dürfen nur über Profile, Policies, Simulation, Benchmarks und Action Contracts in Handlungen übersetzt werden.
 
@@ -41,7 +41,14 @@ Zusätzlich dokumentiert OSIP diese Laufzeitkette als versionierte Experience Tr
 
 Die zentrale technische These lautet:
 
-> **Extrem schnelle autonome KI-Aktionen sind möglich, ohne allgemeines Weltverstehen lösen zu müssen, wenn Wahrnehmung, Kontext und Handlung über begrenzte, standardisierte Schnittstellen gekoppelt werden.**
+> **Unterschiedliche Modelle und Anwendungen können dieselbe prüfbare Entscheidungsgrenze nutzen: Beobachtungen liefern Evidenz; erst Profil, Contract und erfüllte Voraussetzungen erlauben einen Vorschlag. Bei fehlender Voraussetzung muss derselbe Kontext ohne Vorschlag bleiben.**
+
+Diese Trennung betrifft Verantwortung, nicht den inneren Aufbau eines Modells.
+Ein multimodales End-to-End-Modell ist als Quelle denkbar; es ersetzt keine
+Freigabe. Für eine einzelne feste Regel ist OSIP nicht zwingend sinnvoll.
+Die [Architekturentscheidung mit Alternativen und Gegenprobe](docs/core-concept.md#what-belongs-in-osip)
+grenzt OSIP von Gerätebeschreibung, Robotik-Ausführung und Trainingsformaten ab.
+Geschwindigkeit bleibt eine getrennt zu messende Systemeigenschaft.
 
 Die folgenden Bausteine bilden das Forschungsprogramm zur Prüfung dieser These, nicht die Liste bereits nachgewiesener Fähigkeiten:
 
@@ -79,7 +86,7 @@ Regel:
 
 ### 1.2 Physical-AI-These
 
-Die OSIP-Trennung von Perception, Context und Action entspricht dem Kern jeder Physical AI:
+Für Physical AI schlägt OSIP an der Systemgrenze folgende Trennung vor; sie ist keine Annahme über den Aufbau jeder Robotik-Policy:
 
 1. **Perception**: Kameras, Mikrofone, LiDAR, Radar, IMUs, Kraft-Momenten-Sensoren, Joint States, Tactile Arrays und propriozeptive Modelle liefern Percept Packets.
 2. **Context**: Sensorfusion erzeugt ein operatives Weltmodell mit Objekten, Menschen, Hindernissen, Greifbarkeit, Kinematik, Unsicherheit, Evidenz und Widerspruechen.
@@ -2017,7 +2024,7 @@ Schemaexport, In-memory Bus, Rooms-Replay, Profilbindung im Gateway und
 Benchmark laufen. Die Phasen in Abschnitt 16 bleiben Zielkataloge, keine
 pauschal erledigten Meilensteine. Reihenfolge ab dem geprüften Stand:
 
-1. **Profilgrenze schließen (F/H).** Plug-ins mit unpassender Profilliste vor Registrierung ablehnen, bestehende gültige Registrierungen erhalten. Benchmark und Gateway müssen dieselben expliziten Profil-Fakten verwenden; ein Negativtest darf keine Rooms-Verfügbarkeit erben.
+1. **Profilgrenze (F/H), Referenznachweis umgesetzt.** Unpassende Plug-in-Manifeste werden vor Registrierung oder Ersetzung abgelehnt. Szenarien deklarieren ihre Entscheidungsfakten; ein Vergleichstest für das zweite Testprofil prüft identische Vorschläge bzw. Blockierung in Gateway und Replay. Direkte Capability-Registrierung bleibt eine vertrauenswürdige lokale Konfigurationsschnittstelle, kein Identitätsnachweis.
 2. **Nachweis belastbar machen (G).** Veröffentlichte Berichte an eine festgestellte Git-Revision und Inhalts-Hashes binden. Simulierte Ereigniszeit, gemeldete Modelllatenz und monotone Verarbeitungslatenz separat ausweisen. Keine Echtzeitbehauptung aus fünf Funktionsszenarien.
 3. **Zweites Referenzprofil liefern (H).** Erstes rein beobachtendes `physical-ai`-Szenario mit Pose, Bezugsrahmen und Unsicherheit. Referenzfälle: gültig, veraltet, widersprüchlich. Kein Motorbefehl. Erst bei einem konkreten Bedarf beider Profile eine kompatible Erweiterung für heutige Raumfelder vorschlagen.
 4. **Eine Erfahrung reproduzierbar exportieren (I).** Ein simuliertes Ergebnis mit Entscheidung, Contract, Feedbackfenster, Störfaktoren und Quellhash verknüpfen. Kein Ergebnis für geblockte Vorschläge erfinden. Gleicher Input ergibt gleichen Datensatz; keine Episode in mehreren Splits. Erst danach Kandidaten für Distillation, Weltmodell oder Reward vergleichen.

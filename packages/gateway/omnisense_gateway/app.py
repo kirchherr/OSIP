@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from omnisense_gateway.capability_gate import CapabilityGateError
 from omnisense_gateway.dashboard import DashboardSnapshot
 from omnisense_gateway.metrics import OPENMETRICS_MEDIA_TYPE, render_openmetrics
-from omnisense_gateway.state import GatewayState
+from omnisense_gateway.state import GatewayState, PluginProfileMismatch
 
 
 class ModelRegistrationResponse(BaseModel):
@@ -55,11 +55,20 @@ def create_app(state: GatewayState | None = None) -> FastAPI:
         registered = await gateway_state.register_model(capability)
         return ModelRegistrationResponse(model_id=registered.model_id, registered=True)
 
-    @app.post("/v1/model-plugins/register", response_model=ModelPluginRegistrationResponse)
+    @app.post(
+        "/v1/model-plugins/register",
+        response_model=ModelPluginRegistrationResponse,
+        responses={
+            403: {"description": "Manifest does not support the active application profile."}
+        },
+    )
     async def register_model_plugin(
         manifest: ModelPluginManifest,
     ) -> ModelPluginRegistrationResponse:
-        registration = await gateway_state.register_model_plugin(manifest)
+        try:
+            registration = await gateway_state.register_model_plugin(manifest)
+        except PluginProfileMismatch as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         return ModelPluginRegistrationResponse(
             plugin_id=registration.manifest.plugin_id,
             model_id=registration.manifest.capability.model_id,

@@ -10,6 +10,10 @@ Scenario -> ReplayRunner -> ContextEngine -> DecisionRuntime -> Report
 It produces machine-readable JSON, human-readable Markdown, and a publication
 manifest under `docs/results/`.
 
+The runner takes precondition inputs only from each scenario's
+[`decision_facts`](scenario-replay.md#scenario-format), never from a global
+Rooms configuration. An absent fact cannot satisfy a precondition.
+
 ## Metrics
 
 - scenario pass/fail,

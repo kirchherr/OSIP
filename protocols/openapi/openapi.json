@@ -1532,6 +1532,9 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "description": "Manifest does not support the active application profile."
+          },
           "422": {
             "content": {
               "application/json": {

@@ -11,7 +11,7 @@ Dieses Dokument ist meine fachliche Vorbereitung fuer die Arbeit an OmniSense Ru
 
 - Repository enthaelt aktuell `Masterplan.md` als zentrale Leitlinie.
 - Projektkern ist OSIP: ein offenes Percept-, Context- und Action-Protokoll.
-- Foundation, OSIP-Schemas, In-memory Bus, Replay, Rooms-Entscheidungen und Gateway sind als Referenzcode vorhanden. Der nächste Nachweis ist die Profilgrenze bei Modellregistrierung und Benchmark.
+- Foundation, OSIP-Schemas, In-memory Bus, Replay, Rooms-Entscheidungen und Gateway sind als Referenzcode vorhanden. Profilverträglichkeit bei Manifestregistrierung und explizite Replay-Fakten sind getestet. Der nächste Nachweis betrifft Benchmark-Herkunft und gemessene Verarbeitungslatenz.
 - Neue Konzeptprioritaet: Experience & Learning Layer als kontrollierter Weg von Runtime-Traces zu Datensaetzen, Kalibrierung, Modellbewertung und spaeterer Modellpromotion.
 - Neue Autonomieprioritaet: Goal Generation Engine als kontrollierte Schicht fuer Surprise, epistemischen Wert und digitale Homoeostase, ohne direkte Aktionsautoritaet.
 - Nicht-Ziele fuer die erste Phase: echte Hardware als Pflicht, monolithische KI, freie autonome Aktionen, Datenschutz-Fokusprojekt, externe LLMs im Reflex Layer.

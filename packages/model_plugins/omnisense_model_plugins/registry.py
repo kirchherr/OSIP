@@ -41,6 +41,9 @@ class ModelPluginManifest(OSIPModel):
     tags: tuple[str, ...] = Field(default_factory=tuple)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
+    def supports_profile(self, profile_id: str) -> bool:
+        return not self.application_profiles or profile_id in self.application_profiles
+
     @field_validator("entrypoint")
     @classmethod
     def validate_entrypoint(cls, value: str | None) -> str | None:
@@ -135,9 +138,7 @@ class ModelPluginRegistry:
         manifests: tuple[ModelPluginManifest, ...] = tuple(self._manifests.values())
         if profile_id is not None:
             manifests = tuple(
-                manifest
-                for manifest in manifests
-                if not manifest.application_profiles or profile_id in manifest.application_profiles
+                manifest for manifest in manifests if manifest.supports_profile(profile_id)
             )
         return tuple(sorted(manifests, key=lambda manifest: manifest.plugin_id))
 

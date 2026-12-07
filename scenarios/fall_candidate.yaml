@@ -1,6 +1,10 @@
 id: fall_candidate
 name: Fall candidate scenario
 application_profile: rooms
+decision_facts:
+  speaker.available: true
+  hvac.available: true
+  notification.available: true
 duration_ms: 2500
 room: living_room
 expected_contexts:

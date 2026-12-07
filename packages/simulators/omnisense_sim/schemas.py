@@ -127,6 +127,7 @@ class ScenarioDefinition(ScenarioModel):
     room: str = Field(min_length=1)
     expected_contexts: list[str] = Field(default_factory=list)
     expected_actions: list[str] = Field(default_factory=list)
+    decision_facts: dict[str, bool | int | float | str] = Field(default_factory=dict)
     latency_budget_ms: LatencyBudget = Field(default_factory=LatencyBudget)
     sim2real: Sim2RealMetadata | None = None
     safety: ScenarioSafetyEvaluation | None = None

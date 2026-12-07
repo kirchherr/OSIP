@@ -5,6 +5,12 @@
 Gegenstand sind die Referenzruntime, ihre öffentlichen Verträge und die Aussagen
 im Masterplan. Kein Hardwaretest, Sicherheitsaudit oder Konformitätsgutachten.
 
+**Nachtrag nach diesem Review:** Manifest-Registrierung prüft jetzt die
+Profilverträglichkeit; Replay bezieht Preconditions aus dem Szenario statt aus
+Rooms-Defaults. Die Tabelle unten dokumentiert den oben angegebenen Commit.
+Die [fortgeschriebene Architekturentscheidung](core-concept.md#what-belongs-in-osip)
+und Masterplan §30 beschreiben den neueren Stand.
+
 ## Befunde nach Priorität
 
 | Priorität | Beobachtung und Konsequenz | Woran die Lücke geschlossen erkennbar ist |
