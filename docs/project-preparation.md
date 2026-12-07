@@ -1,6 +1,9 @@
 # OSIP Project Preparation
 
-Stand: 2026-06-12
+Grundlagen: 12. Juni 2026. Abgleich mit der Referenzimplementierung und
+ausgewählten Primärquellen: [7. Dezember 2026](concept-review-2026-12-07.md).
+Der ursprüngliche Technologiekatalog ist ein Entwurfsrahmen, keine Aussage,
+dass sämtliche Adapter, Modelle oder Standards implementiert sind.
 
 Dieses Dokument ist meine fachliche Vorbereitung fuer die Arbeit an OmniSense Runtime und OSIP. Es uebersetzt `Masterplan.md` in eine Standards-, Forschungs- und Open-Source-Landkarte, damit spaetere Implementierungsschritte wissenschaftlich pruefbar, modular und anschlussfaehig bleiben.
 
@@ -8,7 +11,7 @@ Dieses Dokument ist meine fachliche Vorbereitung fuer die Arbeit an OmniSense Ru
 
 - Repository enthaelt aktuell `Masterplan.md` als zentrale Leitlinie.
 - Projektkern ist OSIP: ein offenes Percept-, Context- und Action-Protokoll.
-- Erste technische Prioritaet laut Masterplan: Repository Foundation, OSIP Schemas, In-memory Bus, Scenario Replay, Context Engine v0.1, Decision Runtime v0.1, Gateway API, Benchmark Runner.
+- Foundation, OSIP-Schemas, In-memory Bus, Replay, Rooms-Entscheidungen und Gateway sind als Referenzcode vorhanden. Der nächste Nachweis ist die Profilgrenze bei Modellregistrierung und Benchmark.
 - Neue Konzeptprioritaet: Experience & Learning Layer als kontrollierter Weg von Runtime-Traces zu Datensaetzen, Kalibrierung, Modellbewertung und spaeterer Modellpromotion.
 - Neue Autonomieprioritaet: Goal Generation Engine als kontrollierte Schicht fuer Surprise, epistemischen Wert und digitale Homoeostase, ohne direkte Aktionsautoritaet.
 - Nicht-Ziele fuer die erste Phase: echte Hardware als Pflicht, monolithische KI, freie autonome Aktionen, Datenschutz-Fokusprojekt, externe LLMs im Reflex Layer.
@@ -108,7 +111,7 @@ OSIP-Entscheidung:
 
 **OpenAPI**
 
-Nutzen: HTTP API Contract fuer Gateway, SDK-Generierung und externe App-Integration. Die aktuell publizierte OpenAPI-Spec ist 3.2.0; fuer den Python/FastAPI-Prototyp sollte OpenAPI 3.1-kompatibel gestartet werden, falls die Toolchain 3.2 noch nicht sauber unterstuetzt. Quelle: https://spec.openapis.org/oas/latest.html
+Nutzen: HTTP-Vertrag für Gateway, SDKs und externe Anwendungen. Der OSIP-Export deklariert 3.1.0; die [veröffentlichte Spezifikation 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) ist ein mögliches Migrationsziel. Erst nach geprüfter Export-, Validator- und Client-Kompatibilität umstellen.
 
 OSIP-Entscheidung:
 
@@ -643,25 +646,10 @@ Wenn eine Implementierungsaufgabe startet:
 9. Bei Autonomie-Themen zuerst `goal.packet`, Negative Tests, Profilfreigabe, Goal-to-Contract-Mapping und Audit Trail definieren.
 10. Check ausfuehren und Ergebnis dokumentieren.
 
-## Empfohlene erste Umsetzung
+## Nächste Umsetzung
 
-Naechster sinnvoller Schritt ist "Repository Foundation":
-
-- `README.md`
-- `pyproject.toml`
-- `Makefile`
-- `docs/architecture.md`
-- `docs/osip-spec.md`
-- `packages/osip`
-- `tests/`
-- minimale Toolchain mit `pytest`, `ruff`, Typpruefung vorbereitet
-
-Danach direkt "OSIP Schemas":
-
-- Pydantic v2 Modelle
-- JSON Schema Export
-- Fixtures
-- positive und negative Contract Tests
-- erstes Vocabulary-Modul
-
-Damit entsteht die richtige Basis: offene Schnittstelle zuerst, Referenzruntime danach.
+Maßgeblich ist [Masterplan §30](../Masterplan.md#30-aktuelle-priorität).
+Die Reihenfolge ist jetzt: Profilgrenzen prüfen, belastbare Benchmarknachweise
+herstellen, ein zweites Profil simulieren, dann Trace-Export und Zielhypothesen
+offline testen. Neue externe Standards ändern dieses Vorgehen nur, wenn sich
+ein konkreter Interoperabilitätstest oder eine Anforderung daraus ergibt.

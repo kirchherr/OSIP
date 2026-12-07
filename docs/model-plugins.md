@@ -15,8 +15,9 @@ it does not execute plug-in code.
 - `runtime`: `simulation_stub`, `python_callable`, `external_process`, or
   `http_endpoint`,
 - `entrypoint`: required for live runtimes, not required for simulation stubs,
-- `application_profiles`: optional profile allow-list such as `rooms` or
-  `physical-ai`,
+- `application_profiles`: declared profile scope such as `rooms` or
+  `physical-ai`. The registry can filter listings by this field; gateway
+  registration does **not** yet enforce it as an allow-list.
 - `requires_hardware` and `sandbox_required`,
 - optional license, source URI, tags, and metadata.
 

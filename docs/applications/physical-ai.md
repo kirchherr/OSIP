@@ -6,6 +6,12 @@ platforms, manipulators, autonomous systems, and Sim2Real workflows.
 OSIP Core remains the shared contract. Physical-AI-specific details live in this
 profile, simulator adapters, and later robotics bridges.
 
+**Implementation status (December 2026):** this is a target profile, not a
+bundle in the default registry. The bridge codecs and watchdog can be tested
+without a robot; the benchmark suite contains Rooms scenarios only. The first
+profile acceptance test is observation-only, including stale and conflicting
+evidence. See the [review](../concept-review-2026-12-07.md).
+
 ## Domain Mapping
 
 | OSIP Layer | Physical AI / Robotics |

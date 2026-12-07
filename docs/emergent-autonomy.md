@@ -2,9 +2,10 @@
 
 Emergent autonomy is OSIP's controlled path from perception to self-generated
 goal hypotheses. It does not mean unbounded self-directed action. It means the
-runtime can detect when its world model is surprised, uncertain, or losing
-operational capability, then generate a bounded `goal.packet` for later
-deliberation.
+proposed runtime would detect when its world model is surprised, uncertain, or
+losing operational capability and produce a bounded hypothesis for deliberation.
+As of the [December 2026 review](concept-review-2026-12-07.md), `goal.packet`
+is a design example, not an exported OSIP message or a live action path.
 
 ```text
 PerceptPacket

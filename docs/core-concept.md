@@ -7,9 +7,13 @@ It is not a Smart-Room-only architecture and it is not a robotics framework by
 itself. It is the shared semantic layer that applications can use to connect
 specialized perception models, context/world modeling, emergent goal
 hypotheses, bounded actions, and controlled learning from runtime experience.
+These are not all implemented stages. The [December 2026 review](concept-review-2026-12-07.md)
+records which claims are backed by tests.
 
 ```text
-Perception -> Context / World Model -> Goal Hypothesis -> Bounded Action -> Result / Outcome -> Learning
+Implemented gateway: validated percept -> profile context -> contract checks -> proposal or block
+Research paths: context -> optional goal hypothesis -> same contract checks
+                action result + later observations -> offline outcome evaluation -> dataset
 ```
 
 ## Core Responsibilities
@@ -36,7 +40,7 @@ Perception -> Context / World Model -> Goal Hypothesis -> Bounded Action -> Resu
 ## Emergent Autonomy
 
 Emergent autonomy is a bounded goal-generation layer between context/world
-modeling and decision making. It can produce auditable `goal.packet` candidates
+modeling and decision making. Its proposed output is an auditable `goal.packet` derived
 from:
 
 - prediction error or surprise,
@@ -53,8 +57,8 @@ it attempts to change the physical environment.
 
 ## Experience & Learning Layer
 
-The Learning Layer turns OSIP runtime behavior into reviewable training and
-evaluation material. It links `PerceptPacket`, `ContextUpdate`,
+The proposed Learning Layer would turn OSIP runtime behavior into reviewable
+training and evaluation material by linking `PerceptPacket`, `ContextUpdate`,
 `ActionProposal`, `ActionCommand`, `ActionResult`, and later outcome or feedback
 signals into versioned traces.
 
@@ -63,7 +67,7 @@ fusion, calibration, anomaly detection, or action-success prediction only after
 dataset documentation, provenance, benchmark replay, shadow-mode evaluation,
 model-card documentation, registry approval, and rollback are defined.
 
-Closed-loop sensory feedback is the key learning source. OSIP links the state
+Closed-loop sensory feedback is the proposed learning source. The exporter must link the state
 before an action, the selected or blocked Action Contract, the post-action
 percepts, the evaluated outcome, and the derived reward signal into one
 experience tuple. That tuple can later feed three distinct model families:

@@ -28,9 +28,12 @@ not silently rewrite live behavior.
 
 ## Decision Trace As Dataset Factory
 
-Every bounded action creates a natural closed-loop training opportunity. OSIP
-knows the state before the action, the exact contract that was executed, and the
-post-action sensory feedback that follows.
+A proposal is not evidence that an action took place. The current gateway
+stops at proposals; trace IDs and evidence references are implemented, but the
+closed-loop exporter described below is not. A future exporter must distinguish
+proposed, blocked, confirmed and executed actions. Without a linked result and
+usable feedback, mark the outcome unknown rather than inventing a reward.
+See the [implementation review](concept-review-2026-12-07.md).
 
 The canonical experience tuple is:
 

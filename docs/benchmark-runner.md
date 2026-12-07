@@ -46,9 +46,10 @@ or reviewing a benchmark run. It records:
   and optional Sim2Real seed/simulator metadata,
 - acceptance criteria and known limitations.
 
-The manifest is intentionally factual. It does not claim certification or real
-hardware performance; it preserves enough metadata for another reviewer to rerun
-or audit the deterministic benchmark.
+The manifest records caller-supplied provenance, not an attestation. In
+particular, local Make targets default to `local` and `--no-git-dirty`.
+The checker does not verify the checkout or hash report contents. A passing
+local gate alone is not release evidence; see the [review](concept-review-2026-12-07.md).
 
 ## Publication Readiness Gate
 

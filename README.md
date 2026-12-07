@@ -6,7 +6,7 @@ OSIP, the OmniSense Interchange Protocol, is the stable interface between
 sensory models, context/world fusion, bounded actions, and later learning from
 traceable decisions, actions, results, and outcomes.
 
-Emergent autonomy is modeled as auditable `goal.packet` generation from
+The emergent autonomy design proposes auditable `goal.packet` generation from
 surprise, epistemic value, and digital homeostasis. Generated goals are never
 direct action permissions; they must pass profile policy, simulation, benchmark,
 and Action Contract gates.
@@ -16,13 +16,16 @@ safety rules:
 
 - `rooms`: intelligent rooms and smart environments; this is the first MVP
   demonstrator.
-- `physical-ai`: robotics, embodied agents, autonomous systems, Sim2Real, and
-  physical safety bounds.
+- `physical-ai`: planned profile for robotics, embodied agents, Sim2Real, and
+  physical safety bounds; not yet in the default registry.
 - `xxx`: template slot for future attachable domains.
 
-The Experience & Learning Layer extracts versioned traces and datasets from the
-runtime loop so future models can be trained, calibrated, evaluated, documented,
-and promoted without bypassing Action Contracts or safety bounds.
+The current gateway produces contract-bounded proposals, not physical effects.
+The Experience & Learning Layer is a design for future offline datasets;
+trace identifiers and a learned-fusion candidate gate exist today, not an
+end-to-end training pipeline. The [concept review](docs/concept-review-2026-12-07.md)
+compares the code, benchmarks and standards. The [roadmap](Masterplan.md#30-aktuelle-priorität)
+lists the next acceptance tests.
 
 ## Quickstart
 

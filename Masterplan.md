@@ -17,7 +17,7 @@ Architekturweite Einordnung:
 
 Smart Rooms bleiben der erste Referenzdemonstrator. Die Grundarchitektur muss jedoch so allgemein bleiben, dass spaetere Profile fuer Robotik, mobile Plattformen, Manipulatoren, Simulationen, Safety-Controller oder andere autonome Systeme dieselben OSIP-Prinzipien nutzen koennen.
 
-**OmniSense Runtime** ist ein offenes, modulares **Perception-to-Action-System** für intelligente Räume.
+**OmniSense Runtime** ist eine offene, modulare **Perception-to-Action-Referenzruntime**. Rooms ist das erste lauffähige Anwendungsprofil, nicht die Definition des Kerns. Stand 7. Dezember 2026 endet der getestete Gateway-Pfad beim Aktionsvorschlag. [Konzeptreview mit Codebelegen, Primärquellen und Messgrenzen](docs/concept-review-2026-12-07.md).
 
 Nicht das Ziel:
 
@@ -43,7 +43,7 @@ Die zentrale technische These lautet:
 
 > **Extrem schnelle autonome KI-Aktionen sind möglich, ohne allgemeines Weltverstehen lösen zu müssen, wenn Wahrnehmung, Kontext und Handlung über begrenzte, standardisierte Schnittstellen gekoppelt werden.**
 
-OmniSense beweist diese These durch einen lauffähigen Referenzprototypen mit:
+Die folgenden Bausteine bilden das Forschungsprogramm zur Prüfung dieser These, nicht die Liste bereits nachgewiesener Fähigkeiten:
 
 1. austauschbaren Sinnesmodellen,
 2. einheitlichem Percept-Protokoll,
@@ -1871,14 +1871,14 @@ Der erste echte Erfolg des Projekts ist erreicht, wenn dieser Ablauf funktionier
 5. Die Context Engine erzeugt context.possible_burning_food.
 6. Die Decision Runtime findet passende Action Contracts.
 7. Sie erzeugt action.notify.local und action.hvac.ventilation_boost.
-8. Ein Action Executor Stub führt die Commands aus.
-9. Der Benchmark misst die End-to-End-Latenz.
-10. Der Report zeigt Evidence, Context, Action und Latenzen.
+8. Ein separater Action Executor Stub kann Commands ohne Aktorwirkung publizieren.
+9. Der Szenario-Benchmark erfasst die simulierte Zeit bis zum ersten erwarteten Kontext bzw. Vorschlag.
+10. Ein separater Laufzeitversuch muss die tatsächliche Dauer von Ingestion bis Proposal noch messen.
 ```
 
-Das ist der Machbarkeitsbeweis für:
+Der heutige Replay-Nachweis deckt davon ab:
 
-> spezialisierte Sinnesmodelle → gemeinsames Interface → Kontextfusion → autonome Aktion.
+> simulierte Modellausgaben → gemeinsames Interface → Kontextfusion → contractgebundener Aktionsvorschlag.
 
 ---
 
@@ -2012,21 +2012,18 @@ async def main() -> None:
 
 ## 30. Aktuelle Priorität
 
-Die nächsten Aufgaben sind in dieser Reihenfolge umzusetzen:
+Stand 7. Dezember 2026: Die Foundation ist nicht mehr der nächste Schritt.
+Schemaexport, In-memory Bus, Rooms-Replay, Profilbindung im Gateway und
+Benchmark laufen. Die Phasen in Abschnitt 16 bleiben Zielkataloge, keine
+pauschal erledigten Meilensteine. Reihenfolge ab dem geprüften Stand:
 
-1. Repository Foundation.
-2. OSIP Schemas.
-3. In-memory Bus.
-4. Scenario Replay.
-5. Context Engine v0.1.
-6. Decision Runtime v0.1.
-7. Gateway API.
-8. Benchmark Runner.
-9. Application Profiles: Grundkonzept/Core von Anwendungen trennen, `rooms` als MVP-Profil fuehren, `physical-ai` als spaeteres Profil vorbereiten und `xxx` als andockbares Profil-Template vorsehen.
-10. Experience & Learning Layer: Trace-, Dataset-, Model-Card-, Registry- und Promotion-Gates vorbereiten, bevor echte ML-Modelle aus OSIP-Erfahrungen trainiert oder produktiv genutzt werden.
-11. Emergent Autonomy: Goal Generation Engine, `goal.packet`, Surprise-/Epistemic-/Homeostatic-Scores und Goal-to-Contract-Gates vorbereiten, bevor autonom generierte Ziele runtimewirksam werden.
+1. **Profilgrenze schließen (F/H).** Plug-ins mit unpassender Profilliste vor Registrierung ablehnen, bestehende gültige Registrierungen erhalten. Benchmark und Gateway müssen dieselben expliziten Profil-Fakten verwenden; ein Negativtest darf keine Rooms-Verfügbarkeit erben.
+2. **Nachweis belastbar machen (G).** Veröffentlichte Berichte an eine festgestellte Git-Revision und Inhalts-Hashes binden. Simulierte Ereigniszeit, gemeldete Modelllatenz und monotone Verarbeitungslatenz separat ausweisen. Keine Echtzeitbehauptung aus fünf Funktionsszenarien.
+3. **Zweites Referenzprofil liefern (H).** Erstes rein beobachtendes `physical-ai`-Szenario mit Pose, Bezugsrahmen und Unsicherheit. Referenzfälle: gültig, veraltet, widersprüchlich. Kein Motorbefehl. Erst bei einem konkreten Bedarf beider Profile eine kompatible Erweiterung für heutige Raumfelder vorschlagen.
+4. **Eine Erfahrung reproduzierbar exportieren (I).** Ein simuliertes Ergebnis mit Entscheidung, Contract, Feedbackfenster, Störfaktoren und Quellhash verknüpfen. Kein Ergebnis für geblockte Vorschläge erfinden. Gleicher Input ergibt gleichen Datensatz; keine Episode in mehreren Splits. Erst danach Kandidaten für Distillation, Weltmodell oder Reward vergleichen.
+5. **Zielhypothesen offline prüfen (J).** Versioniertes `goal.packet` mit Beispiel und Gegentest entwerfen. Abgelaufene, verbotene und nicht auf einen Contract abbildbare Ziele ergeben einen protokollierten Ablehnungsgrund und keine Aktion. Erst ein Vergleich gegen eine feste Regel rechtfertigt weitere Automatisierung.
 
-Codex soll keine Hardwareadapter, kein Dashboard, keine komplexen ML-Modelle, keine Goal-Generatoren mit Live-Wirkung und keine direkte physische Aktorsteuerung bauen, bevor die MVP-Pipeline funktioniert. Die Learning Layer beginnt deshalb mit offenen Trace-/Dataset-Vertraegen und Governance, nicht mit einem trainierten Produktionsmodell. Emergent Autonomy beginnt mit Doku, `goal.packet`-Entwurf, Simulation, Negative Tests und Contract-Gates, nicht mit freier Zielausfuehrung. Neue Anwendungsdomaenen beginnen als Application Profile mit Docs, Vokabular, Fixtures, Simulation, Safety Bounds und Adapter-Design, nicht als Core-Umbau.
+Der [Review](docs/concept-review-2026-12-07.md) nennt für jeden Befund Implementierungsstelle, Grenze und Abnahmenachweis. Hardwaresteuerung, automatische Modellpromotion und selbstgenerierte Aktionsberechtigungen sind nicht Teil dieser Etappen.
 
 ---
 
