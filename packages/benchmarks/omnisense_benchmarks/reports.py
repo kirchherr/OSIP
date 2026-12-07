@@ -20,8 +20,9 @@ def write_reports(
     json_path.write_text(
         json.dumps(result.as_dict(), indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
-    markdown_path.write_text(render_markdown_report(result), encoding="utf-8")
+    markdown_path.write_text(render_markdown_report(result), encoding="utf-8", newline="\n")
 
 
 def render_markdown_report(result: SuiteBenchmarkResult) -> str:
@@ -30,6 +31,7 @@ def render_markdown_report(result: SuiteBenchmarkResult) -> str:
         "# OSIP Benchmark Report",
         "",
         f"Overall: {'PASS' if result.passed else 'FAIL'}",
+        "Latency values below are simulated scenario offsets, not processing times.",
         "",
         "## Summary",
         "",

@@ -7,7 +7,9 @@ im Masterplan. Kein Hardwaretest, Sicherheitsaudit oder Konformitätsgutachten.
 
 **Nachtrag nach diesem Review:** Manifest-Registrierung prüft jetzt die
 Profilverträglichkeit; Replay bezieht Preconditions aus dem Szenario statt aus
-Rooms-Defaults. Die Tabelle unten dokumentiert den oben angegebenen Commit.
+Rooms-Defaults. Der [Benchmark](benchmark-runner.md) bindet Berichte jetzt an
+HEAD und SHA-256 und misst die Dauer von Ingestion bis Entscheidung separat.
+Die Tabelle unten dokumentiert den oben angegebenen Commit, nicht diese Korrekturen.
 Die [fortgeschriebene Architekturentscheidung](core-concept.md#what-belongs-in-osip)
 und Masterplan §30 beschreiben den neueren Stand.
 

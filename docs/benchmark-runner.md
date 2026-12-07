@@ -1,140 +1,68 @@
-# Benchmark Runner
+# Benchmark runner
 
-The Benchmark Runner replays deterministic scenarios through the current OSIP
-MVP pipeline:
+The runner replays each scenario through its registered context and decision
+profile. Only the scenario's [decision facts](scenario-replay.md#scenario-format)
+can satisfy preconditions. Reports distinguish proposals, contract blocks and
+watchdog activations; a proposal does not imply execution or an outcome.
 
-```text
-Scenario -> ReplayRunner -> ContextEngine -> DecisionRuntime -> Report
-```
+## Run and verify
 
-It produces machine-readable JSON, human-readable Markdown, and a publication
-manifest under `docs/results/`.
-
-The runner takes precondition inputs only from each scenario's
-[`decision_facts`](scenario-replay.md#scenario-format), never from a global
-Rooms configuration. An absent fact cannot satisfy a precondition.
-
-## Metrics
-
-- scenario pass/fail,
-- detected versus expected contexts,
-- proposed versus expected actions,
-- simulated first-context latency,
-- simulated first-action-proposal latency,
-- p50/p95/p99 summaries,
-- false-positive and false-negative context/action counts,
-- action-contract block count,
-- safe-state activation count,
-- registered Application Profile metadata,
-- optional Sim2Real metadata such as simulator, seed, robot/world descriptions,
-  sensor noise model, latency jitter, and domain-randomization settings,
-- per-scenario benchmark gate results, including optional `safety_watchdog`
-  gates when a scenario declares safety expectations.
-
-The first implementation uses deterministic scenario timestamps, not wall-clock
-performance timing. That keeps CI stable and makes the report reproducible.
-Later performance profiles can add wall-clock spans and OpenTelemetry exports.
-
-## Publication Manifest
-
-`docs/results/latest.manifest.json` is the reproducibility bundle for publishing
-or reviewing a benchmark run. It records:
-
-- OSIP schema version,
-- project version,
-- git commit and dirty-worktree flag supplied by CI or the caller,
-- generated artifact paths,
-- Python/platform/container runtime facts,
-- selected scenario set and deterministic-clock runtime config,
-- scenario IDs, Application Profiles, gate failures, latencies, contexts, actions,
-  and optional Sim2Real seed/simulator metadata,
-- acceptance criteria and known limitations.
-
-The manifest records caller-supplied provenance, not an attestation. In
-particular, local Make targets default to `local` and `--no-git-dirty`.
-The checker does not verify the checkout or hash report contents. A passing
-local gate alone is not release evidence; see the [review](concept-review-2026-12-07.md).
-
-## Publication Readiness Gate
-
-`BenchmarkPublicationGate` evaluates whether a manifest is ready for public
-artifact review. The default policy requires:
-
-- benchmark pass,
-- every scenario gate to pass,
-- JSON, Markdown, and manifest artifacts to be declared,
-- known git commit,
-- clean git worktree flag,
-- acceptance criteria and limitations.
-
-Use the standalone checker for CI or release preparation:
+From a clean checkout:
 
 ```bash
-uv run python scripts/check_benchmark_publication.py docs/results/latest.manifest.json
+docker compose run --rm dev make -j2 benchmark-publication
 ```
 
-The GitHub Actions CI runs the deterministic benchmark with a CI-supplied git
-commit, writes `/tmp/osip-benchmark.manifest.json`, and then runs the same
-readiness checker. A pull request therefore fails when the scenario suite passes
-but the publication manifest is not reviewable.
-
-For local exploratory runs, reviewers can relax metadata-only checks without
-weakening scenario gates:
+This writes `latest.json` (functional results), `latest.md`, the optional
+`latest.processing.json` and `latest.manifest.json` under `build/benchmarks/`.
+Make waits for the run before checking its artifacts, even with parallel jobs.
+To recheck an existing bundle without regenerating it:
 
 ```bash
-uv run python scripts/check_benchmark_publication.py \
-  docs/results/latest.manifest.json \
-  --allow-dirty \
-  --allow-unknown-git
+docker compose run --rm dev make benchmark-publication-check
 ```
 
-## Run
+For exploratory runs on uncommitted changes, pass
+`BENCHMARK_PUBLICATION_FLAGS=--allow-dirty`. With the Python CLI,
+`--scenario` selects a scenario; `--timing-output` opts into processing
+measurement (Make and CI request it). All output files must be distinct siblings.
 
-```bash
-docker compose run --rm dev make benchmark
-```
+## Three different times
 
-Outputs:
+| Field | What it measures | Interpretation |
+| --- | --- | --- |
+| `first_context_latency_ms`, `first_action_proposal_latency_ms` in the functional report | Virtual offset of the first matching context or first proposal since scenario start | Deterministic scenario progression. Only this clock drives scenario latency gates. |
+| `reported_model_latency_ms` in the processing report | Value supplied by the packet producer (`latency_ms`), simulated in replay | An input, not a local inference measurement. |
+| `ingest_to_decision_ns` in the processing report | Elapsed host time from immediately before context ingestion to immediately after decision evaluation | Includes in-process bus work, including decisions with zero proposals. Excludes replay generation, HTTP ingestion, model inference, hardware and report I/O. |
 
-- `docs/results/latest.json`
-- `docs/results/latest.md`
-- `docs/results/latest.manifest.json`
+`benchmark-processing/0.1` uses [Python's performance counter](https://docs.python.org/3.12/library/time.html#time.perf_counter_ns).
+Each raw sample carries scenario/percept IDs, virtual event offset and proposal
+count. The summary gives sample count and nearest-rank p50/p95/p99 in ms; no
+samples means null percentiles. One pass, one percept at a time, no dedicated
+warm-up. Timings are descriptive, not CI pass/fail thresholds. To compare a
+direct rule against OSIP, use the same inputs, record host hardware and load,
+repeat runs, and count deadline misses against an explicitly chosen deadline.
+Five Rooms scenarios do not establish hard real-time performance.
 
-To run the benchmark plus the publication-readiness gate in one local review
-step, use:
+## Publication manifest
 
-```bash
-docker compose run --rm dev make benchmark-publication
-```
+`benchmark-publication/0.2` records HEAD and [worktree status](https://git-scm.com/docs/git-status)
+before writing outputs, along with scenario IDs, profile versions, gate
+results, optional Sim2Real metadata, environment, acceptance criteria and
+limitations. The checker requires a passing suite, a full commit ID matching
+its own checkout and a clean tree both at generation and verification
+(including non-ignored untracked files). Git assertions such as
+`--git-commit "$GITHUB_SHA" --no-git-dirty` cannot override detection. Without
+a Git checkout the run is marked unknown and dirty, not publishable by default.
 
-For exploratory local review without touching `docs/results/`, override the
-artifact paths:
+Every listed report is bound by SHA-256 over its exact file bytes. The manifest
+references itself by filename, without a circular hash. Move the bundle as a
+unit without converting line endings. This detects stale or changed files; it
+does not authenticate a publisher who can replace both manifest and reports,
+nor prove the origin of external scenario inputs or installed dependencies.
+Use tracked scenarios, the lockfile and a trusted clean checkout for release.
 
-```bash
-docker compose run --rm dev make benchmark-publication \
-  BENCHMARK_JSON=.pytest_cache/osip-benchmark.json \
-  BENCHMARK_MD=.pytest_cache/osip-benchmark.md \
-  BENCHMARK_MANIFEST=.pytest_cache/osip-benchmark.manifest.json \
-  BENCHMARK_GIT_COMMIT=local
-```
-
-CI or release tooling can set reproducibility metadata explicitly:
-
-```bash
-uv run python scripts/run_benchmark.py \
-  --git-commit "$GITHUB_SHA" \
-  --no-git-dirty \
-  --project-version "0.1.0"
-```
-
-## Gate
-
-The command exits non-zero if any scenario misses expected contexts/actions,
-emits unexpected contexts/actions, or violates a configured scenario latency
-budget. If a scenario declares a `safety` section, the command also fails when
-the observed watchdog result or safe-state activations differ from the expected
-safe-state behavior.
-
-The runner also fails closed when a scenario references an unregistered
-Application Profile. Reports expose the failing gate instead of crashing, which
-keeps CI output machine-readable.
+**Migration from 0.1:** archived examples in `docs/results/` remain historical.
+Create a new run at a revision containing the new runner; do not relabel old
+manifests or backfill guessed hashes. New reports use sibling filenames rather
+than working-directory paths. OSIP messages and scenario gates did not change.

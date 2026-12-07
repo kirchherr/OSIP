@@ -1738,7 +1738,7 @@ Implementiere Phase 6: FastAPI Gateway mit Model Registration, Percept Ingestion
 ### Prompt 8 — Benchmark Runner
 
 ```text
-Implementiere Phase 7: Benchmark Runner für Szenarien mit p50/p95/p99 Latenzen, Context Detection Results, Action Proposal Results und JSON/Markdown Report. Done when: make benchmark einen Report unter docs/results/latest.md erzeugt.
+Implementiere Phase 7: Benchmark Runner für Szenarien mit p50/p95/p99 Latenzen, Context Detection Results, Action Proposal Results und JSON/Markdown Report. Done when: make benchmark einen Report unter build/benchmarks/latest.md erzeugt.
 ```
 
 ### Prompt 9 — Review
@@ -2025,7 +2025,7 @@ Benchmark laufen. Die Phasen in Abschnitt 16 bleiben Zielkataloge, keine
 pauschal erledigten Meilensteine. Reihenfolge ab dem geprüften Stand:
 
 1. **Profilgrenze (F/H), Referenznachweis umgesetzt.** Unpassende Plug-in-Manifeste werden vor Registrierung oder Ersetzung abgelehnt. Szenarien deklarieren ihre Entscheidungsfakten; ein Vergleichstest für das zweite Testprofil prüft identische Vorschläge bzw. Blockierung in Gateway und Replay. Direkte Capability-Registrierung bleibt eine vertrauenswürdige lokale Konfigurationsschnittstelle, kein Identitätsnachweis.
-2. **Nachweis belastbar machen (G).** Veröffentlichte Berichte an eine festgestellte Git-Revision und Inhalts-Hashes binden. Simulierte Ereigniszeit, gemeldete Modelllatenz und monotone Verarbeitungslatenz separat ausweisen. Keine Echtzeitbehauptung aus fünf Funktionsszenarien.
+2. **Nachweis belastbar machen (G, implementiert für In-Prozess-Replay).** Das [Publikationsgate](docs/benchmark-runner.md) prüft HEAD, Arbeitsbaum und SHA-256 der Berichtsdateien. Der separate Messbericht unterscheidet Ereigniszeit, gemeldete Modelllatenz und gemessene Verarbeitung bis zur Entscheidung. Noch offen: direkter Regelvergleich bei gleicher Last, auf ausgewiesener Hardware, mit Wiederholungen und Deadline-Verfehlungen. Keine Echtzeitbehauptung aus fünf Funktionsszenarien.
 3. **Zweites Referenzprofil liefern (H).** Erstes rein beobachtendes `physical-ai`-Szenario mit Pose, Bezugsrahmen und Unsicherheit. Referenzfälle: gültig, veraltet, widersprüchlich. Kein Motorbefehl. Erst bei einem konkreten Bedarf beider Profile eine kompatible Erweiterung für heutige Raumfelder vorschlagen.
 4. **Eine Erfahrung reproduzierbar exportieren (I).** Ein simuliertes Ergebnis mit Entscheidung, Contract, Feedbackfenster, Störfaktoren und Quellhash verknüpfen. Kein Ergebnis für geblockte Vorschläge erfinden. Gleicher Input ergibt gleichen Datensatz; keine Episode in mehreren Splits. Erst danach Kandidaten für Distillation, Weltmodell oder Reward vergleichen.
 5. **Zielhypothesen offline prüfen (J).** Versioniertes `goal.packet` mit Beispiel und Gegentest entwerfen. Abgelaufene, verbotene und nicht auf einen Contract abbildbare Ziele ergeben einen protokollierten Ablehnungsgrund und keine Aktion. Erst ein Vergleich gegen eine feste Regel rechtfertigt weitere Automatisierung.

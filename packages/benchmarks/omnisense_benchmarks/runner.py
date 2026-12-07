@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter_ns
 
 from omnisense_bus import InMemoryBus
 from omnisense_context import ContextEngine, ContextFusionRegistry
@@ -15,6 +16,7 @@ from omnisense_safety import SafeStateActivation, SafetyWatchdog
 from omnisense_sim import ReplayRunner, ScenarioDefinition, ScenarioLoader
 
 from omnisense_benchmarks.metrics import PercentileSummary, percentile_summary
+from omnisense_benchmarks.processing import ProcessingSample
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,7 +169,9 @@ class ScenarioBenchmarkRunner:
         scenario_dir: Path,
         *,
         profile_registry: ApplicationProfileRegistry | None = None,
+        timing_samples: list[ProcessingSample] | None = None,
     ) -> None:
+        self._timing_samples = timing_samples
         self._scenario_dir = scenario_dir
         self._loader = ScenarioLoader()
         self._profile_registry = profile_registry or ApplicationProfileRegistry.with_defaults()
@@ -209,13 +213,27 @@ class ScenarioBenchmarkRunner:
         latest_context: ContextUpdate | None = None
 
         for published in replay.published_percepts:
-            context = await context_engine.ingest(published.message.payload)
+            packet = published.message.payload
+            start = perf_counter_ns() if self._timing_samples is not None else None
+            context = await context_engine.ingest(packet)
+            decision = await decision_runtime.evaluate(context)
+            if start is not None and self._timing_samples is not None:
+                elapsed = perf_counter_ns() - start
+                self._timing_samples.append(
+                    ProcessingSample(
+                        scenario_id=scenario.id,
+                        percept_id=packet.id,
+                        event_time_ms=published.at_ms,
+                        reported_model_latency_ms=packet.latency_ms,
+                        ingest_to_decision_ns=elapsed,
+                        proposal_count=len(decision.proposals),
+                    )
+                )
             latest_context = context
             detected_contexts.extend(_event_labels(context))
             if first_context_latency_ms is None and _has_expected_context(context, scenario):
                 first_context_latency_ms = published.at_ms
 
-            decision = await decision_runtime.evaluate(context)
             action_contract_blocks += len(decision.blocks)
             for proposal in decision.proposals:
                 proposed_actions.append(proposal.action_id)
@@ -525,8 +543,7 @@ def _evaluate_safety(
     heartbeats = tuple(
         AdapterHeartbeat.model_validate(
             {
-                "heartbeat_id": heartbeat.heartbeat_id
-                or f"{scenario.id}:heartbeat:{index:04d}",
+                "heartbeat_id": heartbeat.heartbeat_id or f"{scenario.id}:heartbeat:{index:04d}",
                 "adapter_id": heartbeat.adapter_id,
                 "profile_id": heartbeat.profile_id,
                 "timestamp": replay_runner.clock.datetime_at(heartbeat.at_ms),

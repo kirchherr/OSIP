@@ -30,6 +30,7 @@ def test_ci_workflow_checks_benchmark_publication_readiness() -> None:
 
     assert "scripts/run_benchmark.py" in commands
     assert "--manifest-output /tmp/osip-benchmark.manifest.json" in commands
+    assert "--timing-output /tmp/osip-benchmark.processing.json" in commands
     assert '--git-commit "$GITHUB_SHA"' in commands
     assert "--no-git-dirty" in commands
     assert "scripts/check_benchmark_publication.py /tmp/osip-benchmark.manifest.json" in commands

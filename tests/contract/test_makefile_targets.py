@@ -19,7 +19,11 @@ def test_makefile_benchmark_targets_write_manifest_and_run_gate() -> None:
     text = MAKEFILE.read_text(encoding="utf-8")
 
     assert "--manifest-output $(BENCHMARK_MANIFEST)" in text
-    assert "--git-commit $(BENCHMARK_GIT_COMMIT)" in text
+    assert "--no-git-dirty" not in text
+    assert "--timing-output $(BENCHMARK_TIMING)" in text
+    for prefix in ("", "docker-"):
+        assert f"{prefix}benchmark-publication: {prefix}benchmark\n" in text
+        assert f"\t$(MAKE) {prefix}benchmark-publication-check" in text
     assert "--project-version $(BENCHMARK_PROJECT_VERSION)" in text
     assert "scripts/check_benchmark_publication.py \\" in text
     assert "$(BENCHMARK_PUBLICATION_FLAGS)" in text

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 
@@ -21,7 +22,7 @@ class PercentileSummary:
         }
 
 
-def percentile_summary(values: list[int]) -> PercentileSummary:
+def percentile_summary(values: Sequence[float]) -> PercentileSummary:
     if not values:
         return PercentileSummary(count=0, p50_ms=None, p95_ms=None, p99_ms=None)
     sorted_values = sorted(values)
@@ -33,7 +34,7 @@ def percentile_summary(values: list[int]) -> PercentileSummary:
     )
 
 
-def _nearest_rank(sorted_values: list[int], quantile: float) -> float:
+def _nearest_rank(sorted_values: list[float], quantile: float) -> float:
     if not 0.0 < quantile <= 1.0:
         msg = "quantile must be in the range (0, 1]"
         raise ValueError(msg)

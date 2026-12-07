@@ -1,11 +1,10 @@
 DOCKER_COMPOSE ?= docker compose
 SERVICE ?= dev
 BENCHMARK_SCENARIO_DIR ?= scenarios
-BENCHMARK_JSON ?= docs/results/latest.json
-BENCHMARK_MD ?= docs/results/latest.md
-BENCHMARK_MANIFEST ?= docs/results/latest.manifest.json
-BENCHMARK_GIT_COMMIT ?= local
-BENCHMARK_GIT_DIRTY_FLAG ?= --no-git-dirty
+BENCHMARK_JSON ?= build/benchmarks/latest.json
+BENCHMARK_MD ?= build/benchmarks/latest.md
+BENCHMARK_MANIFEST ?= build/benchmarks/latest.manifest.json
+BENCHMARK_TIMING ?= $(dir $(BENCHMARK_MANIFEST))latest.processing.json
 BENCHMARK_PROJECT_VERSION ?= 0.1.0
 BENCHMARK_PUBLICATION_FLAGS ?=
 
@@ -41,16 +40,16 @@ docker-benchmark:
 		--json-output $(BENCHMARK_JSON) \
 		--markdown-output $(BENCHMARK_MD) \
 		--manifest-output $(BENCHMARK_MANIFEST) \
-		--git-commit $(BENCHMARK_GIT_COMMIT) \
-		--project-version $(BENCHMARK_PROJECT_VERSION) \
-		$(BENCHMARK_GIT_DIRTY_FLAG)
+		--timing-output $(BENCHMARK_TIMING) \
+		--project-version $(BENCHMARK_PROJECT_VERSION)
 
 docker-benchmark-publication-check:
 	$(DOCKER_COMPOSE) run --rm $(SERVICE) uv run python scripts/check_benchmark_publication.py \
 		$(BENCHMARK_MANIFEST) \
 		$(BENCHMARK_PUBLICATION_FLAGS)
 
-docker-benchmark-publication: docker-benchmark docker-benchmark-publication-check
+docker-benchmark-publication: docker-benchmark
+	$(MAKE) docker-benchmark-publication-check
 
 nats-up:
 	$(DOCKER_COMPOSE) --profile broker up -d nats
@@ -85,13 +84,13 @@ benchmark:
 		--json-output $(BENCHMARK_JSON) \
 		--markdown-output $(BENCHMARK_MD) \
 		--manifest-output $(BENCHMARK_MANIFEST) \
-		--git-commit $(BENCHMARK_GIT_COMMIT) \
-		--project-version $(BENCHMARK_PROJECT_VERSION) \
-		$(BENCHMARK_GIT_DIRTY_FLAG)
+		--timing-output $(BENCHMARK_TIMING) \
+		--project-version $(BENCHMARK_PROJECT_VERSION)
 
 benchmark-publication-check:
 	uv run python scripts/check_benchmark_publication.py \
 		$(BENCHMARK_MANIFEST) \
 		$(BENCHMARK_PUBLICATION_FLAGS)
 
-benchmark-publication: benchmark benchmark-publication-check
+benchmark-publication: benchmark
+	$(MAKE) benchmark-publication-check

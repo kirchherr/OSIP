@@ -19,12 +19,12 @@ Run:
 docker compose run --rm dev uv run pytest
 docker compose run --rm dev uv run ruff check .
 docker compose run --rm dev uv run mypy
-docker compose run --rm dev make benchmark-publication \
-  BENCHMARK_JSON=.pytest_cache/osip-benchmark.json \
-  BENCHMARK_MD=.pytest_cache/osip-benchmark.md \
-  BENCHMARK_MANIFEST=.pytest_cache/osip-benchmark.manifest.json \
-  BENCHMARK_GIT_COMMIT=local
+docker compose run --rm dev make benchmark-publication
 ```
+
+The publication check requires a clean checkout. For work in progress, pass
+`BENCHMARK_PUBLICATION_FLAGS=--allow-dirty`; that run is not release evidence.
+Outputs under `build/benchmarks/` are ignored by Git.
 
 If OSIP schemas or Gateway endpoints change, regenerate and commit the public
 contracts:

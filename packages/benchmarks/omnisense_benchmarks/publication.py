@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import platform
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -15,9 +16,12 @@ from omnisense_sim import ScenarioLoader
 from omnisense_sim.schemas import Sim2RealMetadata
 from pydantic import Field, model_validator
 
+from omnisense_benchmarks.provenance import Checkout, sha256_file
 from omnisense_benchmarks.runner import ScenarioBenchmarkResult, SuiteBenchmarkResult
 
-type BenchmarkArtifactKind = Literal["json_report", "markdown_report", "publication_manifest"]
+type BenchmarkArtifactKind = Literal[
+    "json_report", "markdown_report", "processing_report", "publication_manifest"
+]
 type BenchmarkPublicationReadinessState = Literal["ready", "blocked"]
 
 DEFAULT_ACCEPTANCE_CRITERIA = (
@@ -30,7 +34,7 @@ DEFAULT_ACCEPTANCE_CRITERIA = (
 )
 
 DEFAULT_LIMITATIONS = (
-    "MVP benchmarks use deterministic scenario time, not wall-clock performance timing.",
+    "Latency gates use scenario time. Optional processing samples measure only in-process work.",
     "Rooms scenarios do not require real sensors, actuators, brokers, or hardware.",
     "Physical-AI Sim2Real metadata is optional until physical-ai benchmark scenarios are added.",
 )
@@ -40,8 +44,15 @@ class BenchmarkArtifact(OSIPModel):
     """Reference to one generated benchmark publication artifact."""
 
     kind: BenchmarkArtifactKind
-    path: str = Field(min_length=1)
+    path: str = Field(pattern=r"^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$")
     media_type: str = Field(min_length=1)
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def validate_digest(self) -> Self:
+        if (self.kind == "publication_manifest") != (self.sha256 is None):
+            raise ValueError("report digests are required; the manifest cannot hash itself")
+        return self
 
 
 class BenchmarkRuntimeEnvironment(OSIPModel):
@@ -82,7 +93,7 @@ class BenchmarkScenarioEvidence(OSIPModel):
 class BenchmarkPublicationManifest(OSIPModel):
     """Machine-readable reproducibility manifest for one benchmark publication."""
 
-    manifest_version: Literal["benchmark-publication/0.1"] = "benchmark-publication/0.1"
+    manifest_version: Literal["benchmark-publication/0.2"] = "benchmark-publication/0.2"
     type: Literal["benchmark.publication_manifest"] = "benchmark.publication_manifest"
     osip_schema_version: Literal["osip/0.1"] = OSIP_SCHEMA_VERSION
     generated_at: datetime
@@ -103,6 +114,10 @@ class BenchmarkPublicationManifest(OSIPModel):
     @model_validator(mode="after")
     def validate_manifest_consistency(self) -> Self:
         evidence_ids = tuple(evidence.scenario_id for evidence in self.scenario_evidence)
+        if len({a.kind for a in self.artifacts}) != len(self.artifacts) or len(
+            {a.path.casefold() for a in self.artifacts}
+        ) != len(self.artifacts):
+            raise ValueError("artifact kinds and filenames must be unique")
         if self.scenario_count != len(self.scenario_evidence):
             msg = "scenario_count must match scenario_evidence length"
             raise ValueError(msg)
@@ -162,8 +177,32 @@ class BenchmarkPublicationGate:
     def evaluate(
         self,
         manifest: BenchmarkPublicationManifest,
+        *,
+        manifest_path: Path,
+        checkout: Checkout,
     ) -> BenchmarkPublicationReadinessDecision:
-        reasons = tuple(_publication_readiness_failures(manifest, self._policy))
+        failures = _publication_readiness_failures(manifest, self._policy)
+        if manifest.git_commit != checkout.commit:
+            failures.append("manifest revision differs from checkout HEAD")
+        if self._policy.require_clean_git and checkout.dirty:
+            failures.append("verification checkout must be clean")
+        for artifact in manifest.artifacts:
+            if artifact.kind == "publication_manifest":
+                if manifest_path.name != artifact.path:
+                    failures.append("manifest filename differs from artifact reference")
+                continue
+            path = manifest_path.parent / artifact.path
+            try:
+                matches = (
+                    path.is_file()
+                    and not path.is_symlink()
+                    and sha256_file(path) == artifact.sha256
+                )
+            except OSError:
+                matches = False
+            if not matches:
+                failures.append(f"missing or mismatched report: {artifact.path}")
+        reasons = tuple(failures)
         return BenchmarkPublicationReadinessDecision(
             state="blocked" if reasons else "ready",
             ready=not reasons,
@@ -302,7 +341,9 @@ def _publication_readiness_failures(
     missing_artifacts = _missing_artifact_kinds(manifest, policy)
     if missing_artifacts:
         failures.append("missing publication artifacts: " + ", ".join(missing_artifacts))
-    if policy.require_known_git_commit and manifest.git_commit == "unknown":
+    if policy.require_known_git_commit and not re.fullmatch(
+        r"[0-9a-f]{40}(?:[0-9a-f]{24})?", manifest.git_commit
+    ):
         failures.append("git_commit must be known")
     if policy.require_clean_git and manifest.git_dirty:
         failures.append("git worktree must be clean")
@@ -329,6 +370,8 @@ def _checked_readiness_criteria(
         "scenario_count",
         "scenario_gate_results",
         "required_artifacts",
+        "report_sha256",
+        "checkout_revision",
     ]
     if policy.require_known_git_commit:
         criteria.append("git_commit_known")
