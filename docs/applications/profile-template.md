@@ -52,7 +52,10 @@ profile and at least one existing profile need the same concept.
 - Decision policy:
 - Default Action Contract bundle:
 - Decision profile `profile_id`:
-- Gateway or SDK profile hooks:
+- Gateway composition: register the bundle and pass its ID and registry to
+  `GatewayState(application_profile=..., profile_registry=...)`.
+  Supply profile-specific precondition facts explicitly; see the
+  [Gateway API](../gateway-api.md#application-profile).
 
 ## Fixtures And Scenarios
 

@@ -1,15 +1,31 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from omnisense_decision import ActionContractRegistry, ContractMatch, DecisionProfile
 from omnisense_gateway import GatewayState, create_app
 from omnisense_model_plugins import ModelPluginManifest
-from omnisense_osip import LatencyProfile, ModelCapabilityDescriptor, PerceptPacket
+from omnisense_osip import (
+    ActionContract,
+    ContextEvent,
+    ContextUpdate,
+    GlobalRisk,
+    LatencyProfile,
+    ModelCapabilityDescriptor,
+    PerceptPacket,
+)
+from omnisense_osip.schemas import ActionPriority
+from omnisense_profiles import (
+    ApplicationProfileMetadata,
+    ApplicationProfileRegistry,
+    UnknownApplicationProfileIdError,
+)
 from omnisense_sdk import OmniSensePublisher
 from omnisense_sim import ScenarioLoader
 from omnisense_sim.clocks import SimulatedClock
@@ -76,6 +92,130 @@ def register_capabilities(
             json=capability.model_dump(mode="json", exclude_none=True),
         )
         assert response.status_code == 200
+
+
+class GatewayTestFusion:
+    profile_id = "xxx"
+
+    def fuse(
+        self,
+        percepts: list[PerceptPacket],
+        *,
+        context_id: str,
+        timestamp: datetime,
+        room: str,
+        time_window_ms: int,
+    ) -> ContextUpdate:
+        return ContextUpdate(
+            context_id=context_id,
+            timestamp=timestamp,
+            time_window_ms=time_window_ms,
+            room=room,
+            events=[
+                ContextEvent(
+                    label="context.test_signal",
+                    confidence=claim.confidence,
+                    urgency=0.2,
+                    evidence=[claim.label],
+                )
+                for percept in percepts
+                for claim in percept.claims
+                if claim.label == "test.signal"
+            ],
+            global_risk=GlobalRisk(safety=0.0, comfort=0.0, maintenance=0.0),
+        )
+
+
+class GatewayTestPolicy:
+    profile_id = "xxx"
+
+    def matches(
+        self, context: ContextUpdate, registry: ActionContractRegistry
+    ) -> list[ContractMatch]:
+        return [
+            ContractMatch(event=event, contract=contract)
+            for event in context.events
+            for contract in registry.matching_context(event.label)
+        ]
+
+    def priority(self, event: ContextEvent, contract: ActionContract) -> ActionPriority:
+        return "normal"
+
+    def requires_confirmation(self, contract: ActionContract) -> bool:
+        return True
+
+    def reason(self, event: ContextEvent, contract: ActionContract) -> str:
+        return "Test profile matched its own contract."
+
+
+class GatewayTestProfile:
+    profile_id = "xxx"
+    metadata = ApplicationProfileMetadata(
+        profile_id="xxx",
+        display_name="Test profile",
+        version="0.1",
+        domain="Simulation",
+        description="Profile wiring test without actuators.",
+    )
+    context_fusion = GatewayTestFusion()
+    decision_profile = DecisionProfile(
+        profile_id="xxx",
+        policy=GatewayTestPolicy(),
+        contracts=(
+            ActionContract(
+                action_id="action.test.report",
+                target="test.reporter",
+                operation="test.report",
+                risk_class="low",
+                allowed_contexts=["context.test_signal"],
+                preconditions=["notification.available == true"],
+                min_confidence=0.8,
+                max_decision_latency_ms=100,
+                cooldown_ms=0,
+                safe_state="test.idle",
+                idempotent=True,
+            ),
+        ),
+    )
+
+
+@pytest.mark.parametrize("provide_fact", [False, True])
+def test_gateway_binds_custom_profile_without_rooms_demo_facts(provide_fact: bool) -> None:
+    registry = ApplicationProfileRegistry.with_defaults()
+    registry.register(GatewayTestProfile())
+    state = GatewayState(
+        application_profile="xxx",
+        profile_registry=registry,
+        facts={"notification.available": True} if provide_fact else None,
+    )
+    client = TestClient(create_app(state))
+    payload = kitchen_percept_payloads()[0] | {
+        "claims": [{"label": "test.signal", "confidence": 0.95, "value": True}],
+    }
+    assert client.post("/v1/percepts", json=payload).status_code == 403
+    register_capabilities(client, [payload])
+
+    response = client.post("/v1/percepts", json=payload)
+
+    assert response.status_code == 200
+    assert state.application_profile == "xxx"
+    assert state.context_engine.application_profile == state.decision_runtime.application_profile
+    body = response.json()
+    assert [event["label"] for event in body["context"]["events"]] == ["context.test_signal"]
+    assert client.get("/v1/context/current").json() == body["context"]
+    if provide_fact:
+        (proposal,) = body["action_proposals"]
+        assert proposal["action_id"] == "action.test.report"
+        assert proposal["requires_confirmation"] is True
+    else:
+        assert body["action_proposals"] == []
+
+
+def test_gateway_rejects_unregistered_profile_at_startup() -> None:
+    with pytest.raises(UnknownApplicationProfileIdError, match="physical-ai"):
+        GatewayState(application_profile="physical-ai")
+    with pytest.raises(UnknownApplicationProfileIdError, match="rooms"):
+        GatewayState(profile_registry=ApplicationProfileRegistry())
 
 
 def test_gateway_registers_models_ingests_percepts_and_serves_context() -> None:

@@ -1651,6 +1651,9 @@ Diese Werte sind Forschungsziele, keine Garantien für beliebige Hardware.
 - H14: QoS-Intent in adapter-native Referenzmappings fuer ROS 2/DDS, MQTT 5
   und NATS uebersetzen, inklusive Deadline-/Latency-Hinweisen fuer Watchdogs,
   Telemetrie und Benchmark-Gates
+- H15: Gateway-Instanz beim Start an ein registriertes Profil-Bundle binden;
+  ein zweites Simulationsprofil prueft Fusion, Contracts und Preconditions
+  ueber denselben HTTP-Pfad ohne Rooms-Demo-Facts.
 
 ### Epic I - Experience & Learning Layer
 

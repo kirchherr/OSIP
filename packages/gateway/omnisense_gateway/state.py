@@ -11,7 +11,7 @@ from omnisense_bus import (
     percept_topic,
 )
 from omnisense_context import ContextEngine, ContextGraph
-from omnisense_decision import DecisionRuntime, ScalarFact
+from omnisense_decision import ActionContractRegistry, DecisionRuntime, ScalarFact
 from omnisense_model_plugins import (
     ModelPluginManifest,
     ModelPluginRegistration,
@@ -23,6 +23,8 @@ from omnisense_osip import (
     ModelCapabilityDescriptor,
     PerceptPacket,
 )
+from omnisense_profiles import ApplicationProfileRegistry
+from omnisense_profiles.rooms.decision import ROOMS_DEMO_FACTS
 from pydantic import BaseModel
 
 from omnisense_gateway.capability_gate import CapabilityGate
@@ -32,12 +34,6 @@ from omnisense_gateway.dashboard import (
     LatencySummary,
     summarize_latency,
 )
-
-DEFAULT_GATEWAY_FACTS: dict[str, ScalarFact] = {
-    "hvac.available": True,
-    "notification.available": True,
-    "speaker.available": True,
-}
 
 
 class EventStream:
@@ -69,20 +65,40 @@ class EventStream:
 
 
 class GatewayState:
-    """Stateful composition of bus, context engine, and decision runtime."""
+    """Compose the bus, context engine, and decision runtime for one profile."""
 
     def __init__(
         self,
         *,
         bus: InMemoryBus | None = None,
         facts: Mapping[str, ScalarFact] | None = None,
+        application_profile: str = "rooms",
+        profile_registry: ApplicationProfileRegistry | None = None,
     ) -> None:
+        registry = (
+            profile_registry
+            if profile_registry is not None
+            else ApplicationProfileRegistry.with_defaults()
+        )
+        profile = registry.get(application_profile)
+        decision = profile.decision_profile
+        demo_facts = (
+            ROOMS_DEMO_FACTS if profile_registry is None and application_profile == "rooms" else {}
+        )
+        self._application_profile = application_profile
         self.bus = bus or InMemoryBus()
-        self.context_engine = ContextEngine(self.bus)
+        self.context_engine = ContextEngine(
+            self.bus,
+            application_profile=application_profile,
+            fusion=profile.context_fusion,
+        )
         self.context_graph = ContextGraph(graph_id="gateway")
         self.decision_runtime = DecisionRuntime(
             self.bus,
-            facts=dict(DEFAULT_GATEWAY_FACTS) | dict(facts or {}),
+            application_profile=application_profile,
+            registry=ActionContractRegistry(decision.contracts),
+            policy=decision.policy,
+            facts=dict(demo_facts) | dict(facts or {}),
         )
         self.events = EventStream()
         self.models: dict[str, ModelCapabilityDescriptor] = {}
@@ -95,6 +111,10 @@ class GatewayState:
         self._percepts_ingested = 0
         self._contexts_emitted = 0
         self._action_proposals_emitted = 0
+
+    @property
+    def application_profile(self) -> str:
+        return self._application_profile
 
     async def register_model(
         self,

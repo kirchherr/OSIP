@@ -57,10 +57,17 @@ class ApplicationProfileRegistry:
                 f"profile_id: {profile.context_fusion.profile_id} != {profile_id}"
             )
             raise ValueError(msg)
-        if profile.decision_profile.profile_id != profile_id:
+        decision = profile.decision_profile
+        if decision.profile_id != profile_id:
             msg = (
                 "application profile decision_profile.profile_id must match "
-                f"profile_id: {profile.decision_profile.profile_id} != {profile_id}"
+                f"profile_id: {decision.profile_id} != {profile_id}"
+            )
+            raise ValueError(msg)
+        if decision.policy.profile_id != profile_id:
+            msg = (
+                "application profile decision_profile.policy.profile_id must match "
+                f"profile_id: {decision.policy.profile_id} != {profile_id}"
             )
             raise ValueError(msg)
         if profile_id in self._profiles:

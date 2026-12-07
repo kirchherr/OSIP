@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from omnisense_decision.contracts import ActionContractRegistry
 from omnisense_decision.interfaces import ContractMatch
+from omnisense_decision.preconditions import ScalarFact
 from omnisense_decision.profiles import DecisionProfile
 from omnisense_osip import ActionContract
 from omnisense_osip.schemas import ActionPriority, ContextEvent, ContextUpdate
+
+ROOMS_DEMO_FACTS: dict[str, ScalarFact] = {
+    "hvac.available": True,
+    "notification.available": True,
+    "speaker.available": True,
+}
 
 
 class RoomsDecisionPolicy:

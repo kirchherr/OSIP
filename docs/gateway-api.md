@@ -4,6 +4,30 @@ The Gateway API exposes the current OSIP MVP through HTTP and WebSocket
 interfaces. It composes the in-memory bus, Context Engine, and Decision Runtime
 inside one FastAPI application for local demos and tests.
 
+## Application Profile
+
+Each gateway instance binds one registered `ApplicationProfile` at construction.
+Its context fusion, decision policy, and Action Contracts come from that same
+bundle. A missing profile fails startup instead of falling back to Rooms. The
+registry rejects bundles whose fusion or decision policy belongs to another
+profile.
+
+`create_app()` keeps the Rooms demo defaults. To mount a different profile, or
+configure Rooms without simulated availability facts, pass an explicit registry:
+
+```python
+from omnisense_gateway import GatewayState, create_app
+from omnisense_profiles import ApplicationProfileRegistry
+
+app = create_app(GatewayState(profile_registry=ApplicationProfileRegistry.with_defaults()))
+```
+
+For a custom profile, register its bundle and pass its ID as
+`application_profile`. With an explicit registry, contract precondition facts
+must be supplied via `facts` rather than assumed available. Clients cannot switch
+profiles per request. HTTP paths, payloads, and capability validation are
+unchanged; the gateway still emits proposals only.
+
 ## Endpoints
 
 - `POST /v1/models/register`: validates and stores a

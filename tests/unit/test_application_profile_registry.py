@@ -156,3 +156,19 @@ def test_application_profile_registry_rejects_mismatched_decision_profile() -> N
 
     with pytest.raises(ValueError, match="decision_profile.profile_id"):
         ApplicationProfileRegistry([profile])
+
+
+def test_application_profile_registry_rejects_policy_from_another_profile() -> None:
+    class OtherPolicy(DummyPolicy):
+        profile_id = "other"
+
+    profile = DummyApplicationProfile(
+        decision_profile=DecisionProfile(
+            profile_id="dummy",
+            policy=OtherPolicy(),
+            contracts=(),
+        )
+    )
+
+    with pytest.raises(ValueError, match=r"decision_profile\.policy\.profile_id"):
+        ApplicationProfileRegistry([profile])
