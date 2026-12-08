@@ -1,4 +1,4 @@
-# Externer Pilot: Posen mit zwei Werkzeugen beurteilen
+# Robotik-Pilot: Posen interner Roboter mit zwei Werkzeugen beurteilen
 
 **Fragestellung:** Erkennt OSIP Widersprüche zwischen den Posen desselben
 stationären Markers besser als unser bisheriges Werkzeug? Wie lange braucht
@@ -7,6 +7,13 @@ getrennte Ergebnisse. Der Vergleich misst weder Motorreaktionen noch
 Pipeline-Latenz und trifft keine Aussage über sichere Bewegung.
 
 ## Übergabe vor dem Lauf
+
+**Datenquelle:** Für den Pilot kommen nur Roboter der eigenen Organisation oder
+deren Simulationen infrage. Die Pilotleitung wählt eine bereits aufgezeichnete
+Sequenz aus und hält intern fest, ob sie vom Roboter oder aus der Simulation
+stammt. Ein externes Review ist davon unabhängig: Bewertet wird nur der dafür
+freigegebene Ausschnitt; Zugriff auf Roboter oder Roboternetz ist nicht nötig.
+Die öffentlichen Beispieldaten bleiben synthetisch.
 
 | Rolle | Aufgabe |
 | --- | --- |

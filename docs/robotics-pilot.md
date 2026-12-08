@@ -1,7 +1,7 @@
 # Robotics perception review pilot
 
-**Buyer hypothesis:** a perception or simulation lead needs to diagnose why two
-pose estimators disagree about the same fixed marker. The deliverable is an
+**Use case:** a robotics team needs to diagnose why two pose estimators on an
+internal robot or its simulation disagree about the same fixed marker. The deliverable is an
 offline review tool: one attributable context result per input packet. The pilot
 does not estimate ground truth, fuse a best pose, control a robot, or determine
 that a workspace is safe.
@@ -75,7 +75,8 @@ The mandatory Core global-risk fields are placeholders, not measured risks.
 
 ## Operating boundary
 
-Single operator, synthetic or de-identified simulation data, one worker, in-memory
+Single operator, synthetic fixtures or approved de-identified offline recordings
+from internal robots or their simulations, one worker, in-memory
 state. No authentication, tenant isolation, durable audit storage, live sensor
 freshness guarantee or SLA. No public ingress, port forwarding or untrusted
 containers on the pilot network. The Compose service publishes only to host
@@ -88,13 +89,13 @@ with the evaluation; to roll back, rebuild the last reviewed revision and replay
 
 ## Release decision
 
-For an external team comparing tools on its own recording, use the
+For a team comparing tools on an approved internal recording, use the
 [paired study kit](robotics-comparison.md): freeze independent reference labels,
 run both tools, record human diagnosis times and score by percept ID.
 
 | Gate | Required evidence | Status |
 | --- | --- | --- |
 | Local evaluation | Build from clean checkout; HTTP acceptance, invalid inputs, zero actions, replay the open fixture. | Automated in CI; no external validation implied. |
-| Design partner | Independent team installs without author intervention, converts its own two-estimator capture and labels disagreements before viewing output. Record time to first result, missed/extra conflicts and diagnosis time versus its current workflow on the same frames. | Open; no customer or time saving claimed. |
-| Paid pilot | Partner agrees the observed benefit justifies an agreed price and scope, data handling, support contact, evaluation limits and rollback. Record a named owner and sign-off on both sides. | Open; stop or revise if their existing tool solves the task as well. |
+| Independent evaluation | Review an approved two-estimator capture from an internal robot or its simulation. Label disagreements before viewing either output. Record missed/extra conflicts and diagnosis time on the same frames. External reviewers, if used, need neither their own robots nor access to ours. | Open; no measured time saving claimed. |
+| Follow-on pilot | The project owner uses the comparison and integration effort to decide whether to test another internal recording. Agree scope, data handling, evaluation limits and rollback before widening the pilot. | Open; stop or revise if the existing tool solves the task as well. |
 | Shared deployment | Threat model, producer identity and authorization, admission and retention bounds, recovery/load tests on named hardware, vulnerability review, signed versioned image with SBOM, release and support owners. | Blocked pending evidence. No hardware control in this product scope. |
