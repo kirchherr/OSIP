@@ -1,0 +1,24 @@
+name: osip-robotics-study
+services:
+  study:
+    build:
+      context: .
+      dockerfile: deploy/robotics/Dockerfile
+    entrypoint: ["python", "-m", "omnisense_pilot_study"]
+    command: ["--help"]
+    network_mode: none
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 64
+    # On Linux export STUDY_UID/GID to the owner of the study directory.
+    user: "${STUDY_UID:-65532}:${STUDY_GID:-65532}"
+    volumes:
+      - type: bind
+        source: ${OSIP_STUDY_DIR:?Set OSIP_STUDY_DIR to a dedicated local study directory}
+        target: /study
+        bind:
+          create_host_path: false

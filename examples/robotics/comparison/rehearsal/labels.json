@@ -1,0 +1,10 @@
+{
+  "version": "robotics-comparison/1",
+  "capture_sha256": "9f39b732e247bb287ca40fd74f85098702b5124cd6ab335be356fcb3e7dd453e",
+  "frames": {
+    "frame_1": "no_conflict",
+    "frame_2": "no_conflict",
+    "frame_3": "conflict",
+    "frame_4": "exclude"
+  }
+}

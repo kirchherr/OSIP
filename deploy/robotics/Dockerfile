@@ -8,7 +8,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 FROM base AS pilot
 ENV PATH="/opt/venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    PYTHONPATH="/opt/osip/packages/osip:/opt/osip/packages/bus:/opt/osip/packages/context_engine:/opt/osip/packages/decision_runtime:/opt/osip/packages/profiles:/opt/osip/packages/model_plugins:/opt/osip/packages/gateway:/opt/osip/packages/simulators"
+    PYTHONPATH="/opt/osip/packages/osip:/opt/osip/packages/bus:/opt/osip/packages/context_engine:/opt/osip/packages/decision_runtime:/opt/osip/packages/profiles:/opt/osip/packages/model_plugins:/opt/osip/packages/gateway:/opt/osip/packages/simulators:/opt/osip/packages/benchmarks"
 COPY --from=dependencies /opt/venv /opt/venv
 COPY packages/osip packages/osip
 COPY packages/bus packages/bus
@@ -18,6 +18,7 @@ COPY packages/profiles packages/profiles
 COPY packages/model_plugins packages/model_plugins
 COPY packages/gateway packages/gateway
 COPY packages/simulators packages/simulators
+COPY packages/benchmarks/omnisense_pilot_study packages/benchmarks/omnisense_pilot_study
 COPY scenarios/physical-ai scenarios/physical-ai
 COPY LICENSE ./
 USER 65532:65532

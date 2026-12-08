@@ -19,6 +19,22 @@ jobs:
       - run: docker compose up --build --wait --wait-timeout 120
       - run: curl --fail http://127.0.0.1:8765/healthz
       - run: docker compose exec -T gateway python -m omnisense_gateway.pilot_review
+      - name: Rehearse offline paired comparison with synthetic worksheets
+        env:
+          COMPOSE_FILE: compose.robotics-study.yaml
+          OSIP_STUDY_DIR: ${{ runner.temp }}/osip-study
+        run: |
+          export STUDY_UID="$(id -u)" STUDY_GID="$(id -g)"
+          mkdir "$OSIP_STUDY_DIR"
+          fixtures=examples/robotics/comparison
+          cp "$fixtures/capture.jsonl" "$OSIP_STUDY_DIR/"
+          docker compose run --build --rm study prepare /study
+          cp "$fixtures/rehearsal/labels.json" "$OSIP_STUDY_DIR/"
+          seal=$(docker compose run -T --rm study freeze /study --osip-version rehearsal-only --baseline-version synthetic-baseline --timeout-s 60)
+          docker compose run --rm study replay /study --seal "$seal"
+          cp "$fixtures"/rehearsal/{osip,baseline}.json "$OSIP_STUDY_DIR/"
+          docker compose run --rm study score /study --seal "$seal"
+          jq -e '.scored == 3 and .tools.baseline.fp == 1 and .tools.baseline.fn == 1 and .correct_pairs == 1 and .median_paired_seconds_saved == 7' "$OSIP_STUDY_DIR/report.json"
       - if: always()
         run: docker compose down
 

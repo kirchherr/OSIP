@@ -2030,6 +2030,8 @@ pauschal erledigten Meilensteine. Reihenfolge ab dem geprüften Stand:
 4. **Eine Erfahrung reproduzierbar exportieren (I).** Ein simuliertes Ergebnis mit Entscheidung, Contract, Feedbackfenster, Störfaktoren und Quellhash verknüpfen. Kein Ergebnis für geblockte Vorschläge erfinden. Gleicher Input ergibt gleichen Datensatz; keine Episode in mehreren Splits. Erst danach Kandidaten für Distillation, Weltmodell oder Reward vergleichen.
 5. **Zielhypothesen offline prüfen (J).** Versioniertes `goal.packet` mit Beispiel und Gegentest entwerfen. Abgelaufene, verbotene und nicht auf einen Contract abbildbare Ziele ergeben einen protokollierten Ablehnungsgrund und keine Aktion. Erst ein Vergleich gegen eine feste Regel rechtfertigt weitere Automatisierung.
 
+Für die externe Robotik-Abnahme ist das [Vergleichskit](docs/robotics-comparison.md) verfügbar: Referenzlabels vorab festlegen, dieselben Percept-IDs mit OSIP und dem bisherigen Werkzeug untersuchen, Fehlalarme und übersehene Konflikte von menschlicher Diagnosezeit trennen. Der synthetische Probelauf belegt nur den Auswertungsweg; Aufnahme, Befund und Entscheidung eines unabhängigen Teams stehen aus.
+
 Der [Review](docs/concept-review-2026-12-07.md) nennt für jeden Befund Implementierungsstelle, Grenze und Abnahmenachweis. Hardwaresteuerung, automatische Modellpromotion und selbstgenerierte Aktionsberechtigungen sind nicht Teil dieser Etappen.
 
 ---

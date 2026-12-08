@@ -46,6 +46,10 @@ The [pilot guide](docs/robotics-pilot.md) covers expected output, replaying your
 own OSIP capture, teardown and the criteria for a field pilot. This is a local
 evaluation build, not a released robot controller.
 
+External teams can use the [comparison kit](docs/robotics-comparison.md) to
+measure missed conflicts, false alarms and human diagnosis time against their
+existing tool on the same recording.
+
 ## Development Quickstart
 
 Build the development container:

@@ -88,6 +88,10 @@ with the evaluation; to roll back, rebuild the last reviewed revision and replay
 
 ## Release decision
 
+For an external team comparing tools on its own recording, use the
+[paired study kit](robotics-comparison.md): freeze independent reference labels,
+run both tools, record human diagnosis times and score by percept ID.
+
 | Gate | Required evidence | Status |
 | --- | --- | --- |
 | Local evaluation | Build from clean checkout; HTTP acceptance, invalid inputs, zero actions, replay the open fixture. | Automated in CI; no external validation implied. |

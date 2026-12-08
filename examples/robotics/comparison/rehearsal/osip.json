@@ -1,0 +1,27 @@
+{
+  "version": "robotics-comparison/1",
+  "plan_sha256": "a1c0b4e080683997e75db2f48b25e21b36185d91db58322a5ef29e3fd0a6e725",
+  "arm": "osip",
+  "timing": {
+    "frame_1": {
+      "reviewer": "synthetic-A",
+      "verdict": "no_conflict",
+      "elapsed_s": 10
+    },
+    "frame_2": {
+      "reviewer": "synthetic-A",
+      "verdict": "no_conflict",
+      "elapsed_s": 20
+    },
+    "frame_3": {
+      "reviewer": "synthetic-A",
+      "verdict": "conflict",
+      "elapsed_s": 30
+    },
+    "frame_4": {
+      "reviewer": "synthetic-A",
+      "verdict": "no_conflict",
+      "elapsed_s": 40
+    }
+  }
+}
