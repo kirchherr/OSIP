@@ -28,11 +28,11 @@ class ContextFusionRegistry:
 
     @classmethod
     def with_defaults(cls) -> Self:
-        """Build the default registry with the reference rooms profile."""
+        """Use the same bundled profiles as the gateway and replay."""
 
-        from omnisense_profiles.rooms.context_fusion import RoomsFusion
+        from omnisense_profiles.registry import ApplicationProfileRegistry
 
-        return cls([RoomsFusion()])
+        return cls(ApplicationProfileRegistry.with_defaults().context_fusions())
 
     @property
     def profile_ids(self) -> tuple[str, ...]:

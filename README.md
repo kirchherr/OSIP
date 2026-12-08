@@ -20,8 +20,8 @@ safety rules:
 
 - `rooms`: intelligent rooms and smart environments; this is the first MVP
   demonstrator.
-- `physical-ai`: planned profile for robotics, embodied agents, Sim2Real, and
-  physical safety bounds; not yet in the default registry.
+- `physical-ai`: bundled observation-only profile for simulation teams reviewing
+  inconsistent or stale marker poses. No robot connection or motion contracts.
 - `xxx`: template slot for future attachable domains.
 
 The current gateway produces contract-bounded proposals, not physical effects.
@@ -31,7 +31,22 @@ end-to-end training pipeline. The [concept review](docs/concept-review-2026-12-0
 compares the code, benchmarks and standards. The [roadmap](Masterplan.md#30-aktuelle-priorität)
 lists the next acceptance tests.
 
-## Quickstart
+## Robotics Pilot
+
+For robotics perception and QA engineers: review two simulated pose producers
+reporting the same stationary marker. Inspect the evidence when they disagree;
+no commands are generated. From the repository root with Docker Compose:
+
+```bash
+docker compose -f compose.robotics.yaml up --build --wait
+docker compose -f compose.robotics.yaml exec -T gateway python -m omnisense_gateway.pilot_review
+```
+
+The [pilot guide](docs/robotics-pilot.md) covers expected output, replaying your
+own OSIP capture, teardown and the criteria for a field pilot. This is a local
+evaluation build, not a released robot controller.
+
+## Development Quickstart
 
 Build the development container:
 

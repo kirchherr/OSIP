@@ -30,6 +30,9 @@ unchanged; the gateway still emits proposals only.
 
 ## Endpoints
 
+- `GET /healthz`: returns `status: ready` and the bound `application_profile`
+  after startup; no sensor or model registration is required. This checks the
+  HTTP process, not external sensor health, frame freshness or physical safety.
 - `POST /v1/models/register`: validates and stores a
   `ModelCapabilityDescriptor`, publishes it on the model capability bus topic,
   and streams a WebSocket event.

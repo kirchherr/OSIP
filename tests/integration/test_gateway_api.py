@@ -246,8 +246,8 @@ async def test_gateway_and_replay_bind_custom_profile_without_rooms_demo_facts(
 
 
 def test_gateway_rejects_unregistered_profile_at_startup() -> None:
-    with pytest.raises(UnknownApplicationProfileIdError, match="physical-ai"):
-        GatewayState(application_profile="physical-ai")
+    with pytest.raises(UnknownApplicationProfileIdError, match="not-registered"):
+        GatewayState(application_profile="not-registered")
     with pytest.raises(UnknownApplicationProfileIdError, match="rooms"):
         GatewayState(profile_registry=ApplicationProfileRegistry())
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
 from omnisense_model_plugins import ModelPluginManifest
@@ -39,6 +39,11 @@ class PerceptIngestResponse(BaseModel):
     action_proposals: list[ActionProposal]
 
 
+class GatewayHealth(BaseModel):
+    status: Literal["ready"]
+    application_profile: str
+
+
 def create_app(state: GatewayState | None = None) -> FastAPI:
     gateway_state = state or GatewayState()
     app = FastAPI(
@@ -47,6 +52,10 @@ def create_app(state: GatewayState | None = None) -> FastAPI:
         description="HTTP and WebSocket gateway for OSIP v0.1 messages.",
     )
     app.state.gateway = gateway_state
+
+    @app.get("/healthz", response_model=GatewayHealth)
+    async def health() -> GatewayHealth:
+        return GatewayHealth(status="ready", application_profile=gateway_state.application_profile)
 
     @app.post("/v1/models/register", response_model=ModelRegistrationResponse)
     async def register_model(

@@ -10,6 +10,18 @@ permissions:
   contents: read
 
 jobs:
+  robotics-pilot:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: compose.robotics.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 120
+      - run: curl --fail http://127.0.0.1:8765/healthz
+      - run: docker compose exec -T gateway python -m omnisense_gateway.pilot_review
+      - if: always()
+        run: docker compose down
+
   test:
     name: Test, lint, typecheck, and contracts
     runs-on: ubuntu-latest

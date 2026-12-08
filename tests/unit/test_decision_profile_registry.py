@@ -48,7 +48,7 @@ def test_default_decision_profile_registry_resolves_rooms() -> None:
 
     assert isinstance(profile.policy, RoomsDecisionPolicy)
     assert len(profile.contracts) == 3
-    assert registry.profile_ids == ("rooms",)
+    assert registry.profile_ids == ("physical-ai", "rooms")
 
 
 def test_decision_profile_registry_rejects_unknown_profile() -> None:

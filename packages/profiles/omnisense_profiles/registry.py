@@ -31,11 +31,12 @@ class ApplicationProfileRegistry:
 
     @classmethod
     def with_defaults(cls) -> Self:
-        """Build the default registry with the reference rooms profile."""
+        """Build the bundled Rooms and observation-only Physical AI profiles."""
 
+        from omnisense_profiles.physical_ai import PhysicalAIProfile
         from omnisense_profiles.rooms.profile import RoomsApplicationProfile
 
-        return cls([RoomsApplicationProfile()])
+        return cls([RoomsApplicationProfile(), PhysicalAIProfile()])
 
     @property
     def profile_ids(self) -> tuple[str, ...]:

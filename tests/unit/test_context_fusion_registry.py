@@ -40,7 +40,7 @@ def test_default_registry_resolves_rooms_profile() -> None:
     fusion = registry.get("rooms")
 
     assert isinstance(fusion, RoomsFusion)
-    assert registry.profile_ids == ("rooms",)
+    assert registry.profile_ids == ("physical-ai", "rooms")
 
 
 def test_registry_rejects_unknown_profile() -> None:

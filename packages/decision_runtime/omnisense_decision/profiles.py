@@ -40,11 +40,11 @@ class DecisionProfileRegistry:
 
     @classmethod
     def with_defaults(cls) -> Self:
-        """Build the default registry with the reference rooms decision profile."""
+        """Use the same bundled profiles as the gateway and replay."""
 
-        from omnisense_profiles.rooms.decision import rooms_decision_profile
+        from omnisense_profiles.registry import ApplicationProfileRegistry
 
-        return cls([rooms_decision_profile()])
+        return cls(ApplicationProfileRegistry.with_defaults().decision_profiles())
 
     @property
     def profile_ids(self) -> tuple[str, ...]:

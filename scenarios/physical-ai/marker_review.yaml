@@ -1,0 +1,42 @@
+id: marker_review
+name: Stationary marker observation review
+application_profile: physical-ai
+duration_ms: 2200
+room: sim_cell
+expected_contexts: [context.marker_pose_observed, context.marker_pose_conflict]
+expected_actions: []
+percepts:
+  - id: marker_a
+    at_ms: 0
+    source_model: sim.pose_a
+    modality: pose
+    location: {room: sim_cell}
+    valid_for_ms: 100
+    claims:
+      - label: robotics.marker.pose
+        confidence: 0.95
+        uncertainty: {confidence: 0.91}
+        value: {frame_id: map, child_frame_id: pilot_marker, position_m: [1, 0, 0], orientation_xyzw: [0, 0, 0, 1]}
+  - id: marker_b
+    at_ms: 25
+    source_model: sim.pose_b
+    modality: pose
+    location: {room: sim_cell}
+    valid_for_ms: 100
+    claims:
+      - label: robotics.marker.pose
+        confidence: 0.94
+        uncertainty: {confidence: 0.88}
+        value: {frame_id: map, child_frame_id: pilot_marker, position_m: [1.2, 0, 0], orientation_xyzw: [0, 0, 0, 1]}
+  - id: marker_late
+    at_ms: 2000
+    latency_ms: 150
+    valid_for_ms: 100
+    source_model: sim.pose_a
+    modality: pose
+    location: {room: sim_cell}
+    claims:
+      - label: robotics.marker.pose
+        confidence: 0.95
+        uncertainty: {confidence: 0.91}
+        value: {frame_id: map, child_frame_id: pilot_marker, position_m: [1, 0, 0], orientation_xyzw: [0, 0, 0, 1]}

@@ -86,7 +86,8 @@ def test_default_application_profile_registry_resolves_rooms_bundle() -> None:
 
     profile = registry.get("rooms")
 
-    assert registry.profile_ids == ("rooms",)
+    assert registry.profile_ids == ("physical-ai", "rooms")
+    assert not registry.get("physical-ai").decision_profile.contracts
     assert profile.metadata.display_name == "Rooms"
     assert profile.context_fusion.profile_id == "rooms"
     assert profile.decision_profile.profile_id == "rooms"

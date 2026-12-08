@@ -6,11 +6,11 @@ platforms, manipulators, autonomous systems, and Sim2Real workflows.
 OSIP Core remains the shared contract. Physical-AI-specific details live in this
 profile, simulator adapters, and later robotics bridges.
 
-**Implementation status (December 2026):** this is a target profile, not a
-bundle in the default registry. The bridge codecs and watchdog can be tested
-without a robot; the benchmark suite contains Rooms scenarios only. The first
-profile acceptance test is observation-only, including stale and conflicting
-evidence. See the [review](../concept-review-2026-12-07.md).
+**Implemented:** the default registry now includes the observation-only
+[`physical-ai` pilot](../robotics-pilot.md). Its separate scenario checks
+stationary marker observations, conflicts and expiry; there are no Action
+Contracts. The standalone gateway still starts in Rooms by default. Robotics
+motion, live ROS connectivity and Sim2Real validation below remain design goals.
 
 ## Domain Mapping
 

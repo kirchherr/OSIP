@@ -1,0 +1,13 @@
+name: osip-robotics-pilot
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/robotics/Dockerfile
+    ports:
+      - "127.0.0.1:${OSIP_PILOT_PORT:-8765}:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 64
