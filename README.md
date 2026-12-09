@@ -51,6 +51,13 @@ measures missed conflicts, false alarms and human diagnosis time on the same
 approved recording from an internal robot or its simulation. Reviewers do not
 need live access to any robot.
 
+Before hardware arrives, the [two-camera simulation](docs/robotics-simulation.md)
+generates a capture, independent fault labels and a pose-error report on CPU:
+
+```bash
+docker compose -f compose.robotics-sim.yaml run --build --rm sim --seed 41
+```
+
 ## Development Quickstart
 
 Build the development container:

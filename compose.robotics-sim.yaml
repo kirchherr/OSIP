@@ -1,0 +1,23 @@
+name: osip-robotics-sim
+services:
+  sim:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: deploy/robotics/Dockerfile
+      target: marker-lab
+    entrypoint: ["python", "/opt/osip/marker_lab/run.py"]
+    command: ["--help"]
+    network_mode: none
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    user: "${STUDY_UID:-65532}:${STUDY_GID:-65532}"
+    environment:
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      - ./build/marker-lab:/output

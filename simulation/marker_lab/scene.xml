@@ -1,0 +1,29 @@
+<mujoco model="internal_robot_pose_surrogate">
+  <option timestep="0.002"/>
+  <worldbody>
+    <geom type="plane" size="1 1 0.01"/>
+    <body name="pilot_marker" pos="0 0 0.06" euler="20 8 5">
+      <geom type="box" size="0.1 0.1 0.002"/>
+      <site name="c0" pos="-0.1  0.1 0"/>
+      <site name="c1" pos=" 0.1  0.1 0"/>
+      <site name="c2" pos=" 0.1 -0.1 0"/>
+      <site name="c3" pos="-0.1 -0.1 0"/>
+    </body>
+    <body name="sensor_carriage" pos="0 0 0.85">
+      <joint name="slide" type="slide" axis="1 0 0" stiffness="3" damping="0.15"/>
+      <geom type="box" size="0.08 0.03 0.02" mass="0.25"/>
+      <camera name="a" pos="-0.06 0 0" resolution="640 480" fovy="48"/>
+      <camera name="b" pos="0.06 0 0" resolution="640 480" fovy="48"/>
+    </body>
+  </worldbody>
+  <sensor>
+    <camprojection name="a0" camera="a" site="c0"/>
+    <camprojection name="a1" camera="a" site="c1"/>
+    <camprojection name="a2" camera="a" site="c2"/>
+    <camprojection name="a3" camera="a" site="c3"/>
+    <camprojection name="b0" camera="b" site="c0"/>
+    <camprojection name="b1" camera="b" site="c1"/>
+    <camprojection name="b2" camera="b" site="c2"/>
+    <camprojection name="b3" camera="b" site="c3"/>
+  </sensor>
+</mujoco>

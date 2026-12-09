@@ -12,6 +12,11 @@ stationary marker observations, conflicts and expiry; there are no Action
 Contracts. The standalone gateway still starts in Rooms by default. Robotics
 motion, live ROS connectivity and Sim2Real validation below remain design goals.
 
+The optional [MuJoCo/OpenCV marker lab](../robotics-simulation.md) now
+exercises this pilot with two independent pose estimates from a passive moving
+rig. It distinguishes disagreement from absolute pose error and exports the same
+capture format used for offline comparisons on internal robots.
+
 ## Domain Mapping
 
 | OSIP Layer | Physical AI / Robotics |

@@ -15,6 +15,11 @@ stammt. Ein externes Review ist davon unabhängig: Bewertet wird nur der dafür
 freigegebene Ausschnitt; Zugriff auf Roboter oder Roboternetz ist nicht nötig.
 Die öffentlichen Beispieldaten bleiben synthetisch.
 
+Solange die internen Roboter noch nicht da sind, liefert der
+[Zwei-Kamera-Prüfstand](robotics-simulation.md) neue reproduzierbare Aufnahmen
+mit separaten Referenzlabels. Dafür bei `freeze` einsteigen; menschliche
+Diagnosezeiten weiterhin in beiden Armen erheben.
+
 | Rolle | Aufgabe |
 | --- | --- |
 | Pilotleitung | Eine deidentifizierte Aufnahme auswählen. Versionen, Konfigurationen, Rechner, Zeitschranke und Erfolgskriterien protokollieren. |

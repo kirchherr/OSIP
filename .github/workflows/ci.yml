@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  marker-simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify sensor geometry, perturbations and offline replay
+        run: docker compose -f compose.robotics-sim.yaml run --build --rm --entrypoint python sim /opt/osip/marker_lab/verify.py
+
   robotics-pilot:
     runs-on: ubuntu-latest
     env:

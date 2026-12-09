@@ -1,0 +1,86 @@
+"""Checks for the optional, pinned simulation image."""
+
+import json
+import math
+import tempfile
+import unittest
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+from omnisense_pilot_study.study import freeze, replay
+from run import SCENE, estimate, generate, run
+
+
+class MarkerLabTests(unittest.TestCase):
+    def test_projection_and_pose_frames(self):
+        model = mj.MjModel.from_xml_path(str(SCENE))
+        data = mj.MjData(model)
+        for slide in (-0.07, 0.0, 0.09):
+            data.qpos[0] = slide
+            mj.mj_forward(model, data)
+            marker = data.body("pilot_marker")
+            for cam in "ab":
+                with self.subTest(slide=slide, cam=cam):
+                    xyz, quat = estimate(model, data, cam, np.random.default_rng(1), 0.0, 0.0)
+                    self.assertLess(math.dist(xyz, marker.xpos), 1e-6)
+                    self.assertGreater(abs(np.dot(quat, np.roll(marker.xquat, -1))), 1 - 1e-7)
+
+    def test_reproducibility_and_truth_separation(self):
+        first = generate(17, 10)
+        self.assertEqual(first, generate(17, 10))
+        self.assertNotEqual(first[0], generate(23, 10)[0])
+        capture, truth, labels = first
+        packets = [
+            row for row in map(json.loads, capture.splitlines()) if row["type"] == "percept.packet"
+        ]
+        self.assertEqual([p["id"] for p in packets], list(labels))
+        self.assertEqual(
+            [p["received_at"] for p in packets], sorted(p["received_at"] for p in packets)
+        )
+        for name in (
+            "case",
+            "position_error_m",
+            "marker_position_m",
+            "extrinsic_bias_m",
+            "carriage_x_m",
+        ):
+            self.assertNotIn(f'"{name}"', capture)
+        self.assertGreater(len({row["carriage_x_m"] for row in truth["frames"]}), 1)
+        for row in truth["frames"]:
+            self.assertEqual(row["id"] in labels, row["delivered"])
+            if row["case"] == "common_bias":
+                self.assertEqual(labels[row["id"]], "no_conflict")
+                self.assertGreater(row["position_error_m"], 0.07)
+
+    def test_comparison_handoff_and_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "lab"
+            report = run(folder, 17, 10)
+            for name, value in {
+                "tp": 2,
+                "tn": 16,
+                "fp": 0,
+                "fn": 0,
+                "dropped": 2,
+                "action_proposals": 0,
+            }.items():
+                self.assertEqual(report[name], value, name)
+            self.assertEqual(report["unexpected_event_frames"], [])
+            seal = freeze(folder, "lab", "untested-baseline", 60)
+            replay(folder, seal)
+            self.assertEqual(
+                (folder / "osip-responses.jsonl").read_bytes(),
+                (folder / "simulation-responses.jsonl").read_bytes(),
+            )
+            with self.assertRaises(FileExistsError):
+                run(folder, 17, 10)
+
+    def test_reject_invalid_run(self):
+        for seed, cycles in ((-1, 25), (2**32, 25), (17, 4), (17, 251)):
+            with self.subTest(seed=seed, cycles=cycles), self.assertRaises(ValueError):
+                generate(seed, cycles)
+
+
+if __name__ == "__main__":
+    unittest.main()

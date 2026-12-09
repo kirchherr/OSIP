@@ -1,0 +1,3 @@
+# Isolated Linux CPU simulation image; never install into the OSIP fast path.
+mujoco-core==4.1.0
+opencv-python-headless==4.14.0.94
