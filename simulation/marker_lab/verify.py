@@ -8,6 +8,7 @@ from pathlib import Path
 
 import mujoco as mj
 import numpy as np
+from boundary import CASES, REPEATS, TILTS, generate_boundary, run_seed
 from omnisense_pilot_study.study import freeze, replay
 from run import SCENE, estimate, generate, run
 
@@ -80,6 +81,35 @@ class MarkerLabTests(unittest.TestCase):
         for seed, cycles in ((-1, 25), (2**32, 25), (17, 4), (17, 251)):
             with self.subTest(seed=seed, cycles=cycles), self.assertRaises(ValueError):
                 generate(seed, cycles)
+
+    def test_boundary_geometry_without_noise(self):
+        for seed in (613, 947):
+            _, labels, pairs = generate_boundary(seed, noise_px=0)
+            for pair in pairs:
+                dx, yaw, expected = CASES[pair["case"]]
+                self.assertAlmostEqual(pair["estimated_separation_m"], dx, delta=0.00001)
+                self.assertAlmostEqual(pair["estimated_separation_deg"], yaw, delta=0.001)
+                self.assertEqual(labels.frames[pair["id"]], expected)
+                self.assertEqual(labels.frames[pair["id"][:-1] + "a"], "exclude")
+
+    def test_boundary_capture_and_study_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "boundary"
+            report = run_seed(folder, 613)
+            raw, reference, pairs = generate_boundary(613)
+            self.assertEqual((folder / "capture.jsonl").read_bytes(), raw)
+            for key in ("case", "tilt_deg", "outcome"):
+                self.assertNotIn(f'"{key}"'.encode(), raw)
+            self.assertEqual(len(reference.frames), 2 * len(pairs))
+            self.assertEqual(report["pairs"], len(TILTS) * len(CASES) * REPEATS)
+            for counts in report["by_case"].values():
+                self.assertEqual(sum(counts.values()), len(TILTS) * REPEATS)
+            seal = freeze(folder, "boundary-test", "not-a-tool-result", 60)
+            replay(folder, seal)
+            self.assertEqual(
+                (folder / "simulation-responses.jsonl").read_bytes(),
+                (folder / "osip-responses.jsonl").read_bytes(),
+            )
 
 
 if __name__ == "__main__":

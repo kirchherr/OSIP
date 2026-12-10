@@ -88,8 +88,57 @@ Die separaten Geometrie-, Reproduzierbarkeits-, Negativ- und Replaytests:
 docker compose -f compose.robotics-sim.yaml run --build --rm --entrypoint python sim /opt/osip/marker_lab/verify.py
 ```
 
+## Grenzversuch: 5 cm und 5 Grad
+
+Der erste Versuch lag mit 8 bis 12 cm Versatz deutlich über der
+Konfliktschwelle. Der ergänzende Versuch `marker-boundary/1` prüft die
+Entscheidungsgrenze. Reproduktion aus dem Repository-Stamm, mit denselben
+Linux-Dateirechten wie oben:
+
+```bash
+docker compose -f compose.robotics-sim.yaml run --build --rm --entrypoint python sim /opt/osip/marker_lab/boundary.py --output /output/mein-grenzversuch
+```
+
+Das Ziel muss neu sein. Die feste Matrix verwendet zwei neue Seeds (613, 947),
+drei Marker-Neigungen (6°, 25°, 40°), fünf Fälle und acht Wiederholungen pro
+Kombination. Die Fälle werden pro Seed gemischt. Beide Kameras liefern stets
+rechtzeitig, mit 0,18 px unabhängigem Eckpunktrauschen. Der Fehler wird nur
+auf die von B gemeldete Pose angewandt: Verschiebung entlang der Welt-x-Achse
+oder Drehung um die lokale Marker-z-Achse. Beides sind definierte Störungen
+der Posenausgabe, keine Messmodelle eines konkreten internen Sensors.
+
+**Referenz:** Maßgeblich ist der *eingebrachte* relative Fehler, nicht der
+Abstand der verrauschten Schätzwerte. Erst bei Ankunft von B wird bewertet;
+A ist als `exclude` markiert. OSIP sieht weder Label noch Störungsparameter.
+Die Regel des Piloten bleibt unverändert: Abstand > 5 cm **oder** Drehwinkel
+> 5°. Ein nominal korrekt tolerierbares Paar kann durch Messrauschen
+daher trotzdem einen Alarm auslösen.
+
+| Eingebrachter Fehler | Bewertete Paare | Erwartete Konflikte | Gemeldete Konflikte |
+| --- | ---: | ---: | ---: |
+| Keiner | 48 | 0 | 0 |
+| 49 mm | 48 | 0 | 0 |
+| 51 mm | 48 | 48 | 48 |
+| 4,9° | 48 | 0 | 18 |
+| 5,1° | 48 | 48 | 42 |
+
+Damit gab es bei den Winkelfällen 18 Fehlalarme und sechs übersehene
+Konflikte. Im rauschfreien Kontrolltest entsprechen die rekonstruierten
+Abstände und Winkel den Eingriffen bis auf 0,01 mm bzw. 0,001°. Das sind
+Befunde für diese Szenen, keine Fehlerraten für reale Kameras. Ein
+erfolgreicher Programmlauf bedeutet, dass der Versuch vollständig ausgewertet
+wurde, nicht dass er ohne Fehlalarme blieb.
+
+Die Studienleitung findet unter `build/marker-lab/mein-grenzversuch/` den
+Bericht `report.json` und je Seed eine reguläre `capture.jsonl` mit separaten
+`labels.json` für das bestehende Vergleichskit. `pairs.json` enthält Neigung,
+Fall, gemessenen Paarabstand und Urteil pro Paar und bleibt bei der
+Studienleitung. Den zweiten Werkzeugarm nicht durch synthetische Ergebnisse
+ersetzen. Änderungen an der Entscheidungsregel auf anderen Entwicklungsfällen
+prüfen; die veröffentlichten Seeds sind keine unangetastete Testmenge mehr.
+
 ## Nächster Realitätsabgleich
 
-1. Vor Lieferung: bisheriges Werkzeug auf denselben Simulationsaufnahmen auswerten. Weitere Szenen mit anderen Markerwinkeln und Versätzen nahe der Konfliktschwelle als getrennte Testmenge vorab festlegen.
+1. Vor Lieferung: bisheriges Werkzeug auf denselben Simulationsaufnahmen auswerten. In beiden Armen Fehlalarme, übersehene Konflikte und menschliche Diagnosezeit getrennt berichten.
 2. Sobald Kameras und Montage feststehen: gemessene Intrinsik, Extrinsik und Trägerbewegung einsetzen. Heute werden bekannte Ecken projiziert, keine RGB-Bilder detektiert. Verdeckung, Licht, Linsenverzeichnung und Bewegungsschärfe sind nicht validiert; einen Bilddetektor zunächst separat mit gerenderten Bildern prüfen.
 3. Nach Lieferung: eine freigegebene, rein beobachtende interne Aufnahme zurückspielen. Rauschen, Laufzeiten und Ausfallmuster gegen die Simulation prüfen, ohne die gehaltene Testmenge zum Nachjustieren zu verwenden. Falls ROS eingesetzt wird, erst dann einen Adapter mit einer [unterstützten ROS-/Gazebo-Kombination](https://gazebosim.org/docs/jetty/ros_installation/) gegen denselben Aufnahmevertrag prüfen. Keine Motoranbindung oder Safety-Freigabe aus diesem Versuch ableiten.

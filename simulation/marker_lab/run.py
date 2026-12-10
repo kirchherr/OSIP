@@ -72,6 +72,58 @@ def estimate(
     return xyz.tolist(), np.roll(wxyz, -1).tolist()
 
 
+def descriptors() -> list[dict[str, Any]]:
+    return [
+        ModelCapabilityDescriptor(
+            model_id=f"sim.pose_{cam}",
+            display_name=f"Simulated camera {cam}",
+            version="0.1.0",
+            modalities=["pose"],
+            outputs=[CLAIM],
+            spatial_reference="map",
+            latency_profile=LatencyProfile(p50_ms=4, p95_ms=65, max_budget_ms=70),
+            confidence_calibrated=False,
+        ).model_dump(mode="json", exclude_none=True)
+        for cam in "ab"
+    ]
+
+
+def pose_packet(
+    clock: SimulatedClock,
+    at: int,
+    delay: int,
+    cam: str,
+    key: str,
+    xyz: list[float],
+    quat: list[float],
+) -> dict[str, Any]:
+    return {
+        "type": "percept.packet",
+        "id": key,
+        "source_model": f"sim.pose_{cam}",
+        "modality": "pose",
+        "timestamp": clock.datetime_at(at).isoformat(),
+        "received_at": clock.datetime_at(at + delay).isoformat(),
+        "latency_ms": delay,
+        "valid_for_ms": TTL_MS,
+        "location": {"room": "sim_cell"},
+        "quality": {"status": "usable"},
+        "claims": [
+            {
+                "label": CLAIM,
+                "confidence": 0.9,
+                "uncertainty": {"confidence": 0.9},
+                "value": {
+                    "frame_id": "map",
+                    "child_frame_id": "pilot_marker",
+                    "position_m": xyz,
+                    "orientation_xyzw": quat,
+                },
+            }
+        ],
+    }
+
+
 def generate(seed: int, cycles: int) -> tuple[str, dict[str, Any], dict[str, str]]:
     if not 0 <= seed <= 2**32 - 1 or not 5 <= cycles <= 250:
         raise ValueError("seed must be uint32 and cycles must be between 5 and 250")
@@ -85,19 +137,7 @@ def generate(seed: int, cycles: int) -> tuple[str, dict[str, Any], dict[str, str
     bias = float(rng.uniform(0.08, 0.12))
     modes = (list(CASES) * ((cycles + 4) // 5))[:cycles]
     rng.shuffle(modes)
-    records = [
-        ModelCapabilityDescriptor(
-            model_id=f"sim.pose_{cam}",
-            display_name=f"Simulated camera {cam}",
-            version="0.1.0",
-            modalities=["pose"],
-            outputs=[CLAIM],
-            spatial_reference="map",
-            latency_profile=LatencyProfile(p50_ms=4, p95_ms=65, max_budget_ms=70),
-            confidence_calibrated=False,
-        ).model_dump(mode="json", exclude_none=True)
-        for cam in "ab"
-    ]
+    records = descriptors()
     truth: list[dict[str, Any]] = []
     labels = {}
     for cycle, mode in enumerate(modes):
@@ -137,33 +177,7 @@ def generate(seed: int, cycles: int) -> tuple[str, dict[str, Any], dict[str, str
                     2 * math.acos(min(1.0, abs(np.dot(quat, row["marker_orientation_xyzw"]))))
                 ),
             )
-            records.append(
-                {
-                    "type": "percept.packet",
-                    "id": key,
-                    "source_model": f"sim.pose_{cam}",
-                    "modality": "pose",
-                    "timestamp": clock.datetime_at(at).isoformat(),
-                    "received_at": clock.datetime_at(at + delay).isoformat(),
-                    "latency_ms": delay,
-                    "valid_for_ms": TTL_MS,
-                    "location": {"room": "sim_cell"},
-                    "quality": {"status": "usable"},
-                    "claims": [
-                        {
-                            "label": CLAIM,
-                            "confidence": 0.9,
-                            "uncertainty": {"confidence": 0.9},
-                            "value": {
-                                "frame_id": "map",
-                                "child_frame_id": "pilot_marker",
-                                "position_m": xyz,
-                                "orientation_xyzw": quat,
-                            },
-                        }
-                    ],
-                }
-            )
+            records.append(pose_packet(clock, at, delay, cam, key, xyz, quat))
     capture = "".join(json.dumps(r, allow_nan=False) + "\n" for r in records)
     return (
         capture,

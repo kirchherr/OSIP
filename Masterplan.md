@@ -2034,6 +2034,8 @@ Für die Robotik-Abnahme ist das [Vergleichskit](docs/robotics-comparison.md) ve
 
 **Bis zur Lieferung interner Roboter:** Der [simulierte Zwei-Kamera-Prüfstand](docs/robotics-simulation.md) erzeugt aus Bewegung, Projektion und Posenschätzung OSIP-Aufnahmen mit unabhängiger Referenz. Eine einseitige Fehlkalibrierung soll einen Konflikt auslösen; eine gemeinsame Fehlkalibrierung zeigt die Grenze dieser Diagnose. Nächste Abnahme ist der verblindete Vergleich beider Werkzeuge auf identischer Simulationsaufnahme. Reale Sensordaten, Diagnosezeitvorteil und Sim2Real-Übertragbarkeit bleiben separat nachzuweisen.
 
+Der [Grenzversuch](docs/robotics-simulation.md#grenzversuch-5-cm-und-5-grad) ergänzt die klaren Konfliktfälle um 240 bewertete Posenpaare. An der 5°-Grenze erzeugt das simulierte Bildpunktrauschen sowohl Fehlalarme als auch übersehene Konflikte. Diese Fälle bleiben im Vergleich mit dem bisherigen Werkzeug erhalten; sie sind kein Anlass, die Profilschwelle nachträglich auf die Testdaten abzustimmen.
+
 Der [Review](docs/concept-review-2026-12-07.md) nennt für jeden Befund Implementierungsstelle, Grenze und Abnahmenachweis. Hardwaresteuerung, automatische Modellpromotion und selbstgenerierte Aktionsberechtigungen sind nicht Teil dieser Etappen.
 
 ---
