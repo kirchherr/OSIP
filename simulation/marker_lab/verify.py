@@ -12,9 +12,66 @@ from boundary import CASES, REPEATS, SEEDS, TILTS, generate_boundary, run_seed
 from omnisense_pilot_study.study import freeze, replay
 from refinement import HOLDOUT, paired
 from run import SCENE, estimate, generate, run
+from stress import ANGLES, SIGMAS, compare, quantiles, time_solves
+from stress import SEEDS as STRESS_SEEDS
 
 
 class MarkerLabTests(unittest.TestCase):
+    def test_stress_inputs_and_timing(self):
+        self.assertTrue(set(STRESS_SEEDS).isdisjoint(SEEDS + HOLDOUT))
+        self.assertTrue(set(ANGLES).isdisjoint(TILTS))
+        pixels = []
+        _, _, rows = generate_boundary(
+            STRESS_SEEDS[0],
+            tilts=ANGLES,
+            noise_px=SIGMAS["directional"],
+            record_pixels=pixels.append,
+        )
+        replayed = []
+        generate_boundary(
+            STRESS_SEEDS[0],
+            tilts=ANGLES,
+            noise_px=SIGMAS["directional"],
+            refine_lm=True,
+            record_pixels=replayed.append,
+        )
+        self.assertEqual(pixels, replayed)
+        self.assertEqual(len(pixels), 2 * len(rows))
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            result = time_solves(pixels[:4], target)
+            raw = np.load(target / "latency-ns.npy", allow_pickle=False)
+            self.assertEqual(raw.shape, (result["rounds"], 4, 2))
+            self.assertEqual(result["paired_delta"], quantiles(raw[:, :, 1] - raw[:, :, 0]))
+            with self.assertRaises(ValueError):
+                time_solves(pixels[:1], target)
+
+    def test_stress_flip_identity(self):
+        a = {
+            "id": "p0000_b",
+            "case": "5.1deg",
+            "tilt_deg": 2,
+            "outcome": "tp",
+            "estimated_separation_deg": 5.2,
+            "estimated_separation_m": 0.001,
+        }
+        b = {**a, "outcome": "fn", "estimated_separation_deg": 4.9}
+        cells, changes = {}, []
+        compare([a], [b], 2053, "high", cells, changes)
+        self.assertEqual(cells["high/2/5.1deg"]["lm_fn"], 1)
+        self.assertEqual(
+            (
+                changes[0]["id"],
+                changes[0]["before"],
+                changes[0]["after"],
+                changes[0]["base_deg"],
+                changes[0]["lm_deg"],
+            ),
+            ("p0000_b", "tp", "fn", 5.2, 4.9),
+        )
+        with self.assertRaises(ValueError):
+            compare([a], [{**b, "id": "different"}], 2053, "high", cells, changes)
+
     def test_projection_and_pose_frames(self):
         model = mj.MjModel.from_xml_path(str(SCENE))
         data = mj.MjData(model)

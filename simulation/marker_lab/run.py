@@ -40,22 +40,39 @@ def write_json(path: Path, obj: Any) -> None:
     path.write_text(json.dumps(obj, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def estimate(
-    model: mj.MjModel,
-    data: mj.MjData,
-    cam: str,
-    rng: np.random.Generator,
-    noise_px: float,
-    map_bias_m: float,
-    *,
-    refine_lm: bool = False,
-    record_pixels: Callable[[bytes], None] | None = None,
-) -> tuple[list[float], list[float]]:
+def marker_geometry(model: mj.MjModel, cam: str):
     camera = model.camera(cam)
     width, height = model.cam_resolution[camera.id]
     focal = height / (2 * math.tan(math.radians(float(camera.fovy[0])) / 2))
     intrinsics = np.array([[focal, 0, width / 2], [0, focal, height / 2], [0, 0, 1.0]])
     corners = np.array([model.site(f"c{i}").pos for i in range(4)])
+    return corners, intrinsics
+
+
+def solve_marker(corners: np.ndarray, pixels: np.ndarray, intrinsics: np.ndarray, refine_lm: bool):
+    ok, rvec, tvec = cv2.solvePnP(corners, pixels, intrinsics, None, flags=cv2.SOLVEPNP_IPPE_SQUARE)
+    if not ok or tvec[2, 0] <= 0:
+        raise ValueError("no positive-depth marker pose")
+    if refine_lm:
+        rvec, tvec = cv2.solvePnPRefineLM(corners, pixels, intrinsics, None, rvec, tvec)
+        if not (np.isfinite(rvec).all() and np.isfinite(tvec).all() and tvec[2, 0] > 0):
+            raise ValueError("invalid refined marker pose")
+    return rvec, tvec
+
+
+def estimate(
+    model: mj.MjModel,
+    data: mj.MjData,
+    cam: str,
+    rng: np.random.Generator,
+    noise_px: float | tuple[float, float],
+    map_bias_m: float,
+    *,
+    refine_lm: bool = False,
+    record_pixels: Callable[[bytes], None] | None = None,
+) -> tuple[list[float], list[float]]:
+    width, height = model.cam_resolution[model.camera(cam).id]
+    corners, intrinsics = marker_geometry(model, cam)
     pixels = np.array([data.sensor(f"{cam}{i}").data.copy() for i in range(4)])
     # camprojection also projects points behind the camera. They are not observations.
     world_from_gl = data.camera(cam).xmat.reshape(3, 3)
@@ -67,13 +84,7 @@ def estimate(
         raise ValueError("marker outside camera image in reference scene")
     if record_pixels is not None:
         record_pixels(pixels.astype("<f8").tobytes())
-    ok, rvec, tvec = cv2.solvePnP(corners, pixels, intrinsics, None, flags=cv2.SOLVEPNP_IPPE_SQUARE)
-    if not ok or tvec[2, 0] <= 0:
-        raise ValueError("no positive-depth marker pose")
-    if refine_lm:
-        rvec, tvec = cv2.solvePnPRefineLM(corners, pixels, intrinsics, None, rvec, tvec)
-        if not (np.isfinite(rvec).all() and np.isfinite(tvec).all() and tvec[2, 0] > 0):
-            raise ValueError("invalid refined marker pose")
+    rvec, tvec = solve_marker(corners, pixels, intrinsics, refine_lm)
     world_from_cv = world_from_gl @ np.diag([1.0, -1.0, -1.0])
     xyz = origin + world_from_cv @ tvec.ravel() + [map_bias_m, 0, 0]
     rot = world_from_cv @ cv2.Rodrigues(rvec)[0]

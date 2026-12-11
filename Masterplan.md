@@ -2038,6 +2038,8 @@ Der [Grenzversuch](docs/robotics-simulation.md#grenzversuch-5-cm-und-5-grad) erg
 
 Die [gepaarte Prüfung einer Pose-Verfeinerung](docs/robotics-simulation.md#weniger-fehlalarme-bei-5-grad) mit acht neuen Seeds senkte die Zahl der Fehlalarme bei 4,9° von 71 auf 47. Bei 5,1° blieb die Zahl übersehener Konflikte bei 23, allerdings wurden drei zuvor erkannte Konflikte verfehlt. Die Variante bleibt experimentell. Vor einer Übernahme: neue Blickwinkel und Rauschbedingungen prüfen, Latenz messen und mit internen Aufnahmen bestätigen.
 
+Der [Stresstest mit neuen Blickwinkeln und gemessener Rechenzeit](docs/robotics-simulation.md#stresstest-und-zusätzliche-rechenzeit) bestätigt die Einschränkung: 94 weniger Fehlalarme, aber elf neu übersehene und sieben zurückgewonnene Konflikte auf 1.440 Paaren; gepaarte Solver-Mehrzeit im Median 85 µs je Kamera. IPPE bleibt Standard. Reale interne Aufnahmen und Messungen auf der Zielhardware stehen aus.
+
 Der [Review](docs/concept-review-2026-12-07.md) nennt für jeden Befund Implementierungsstelle, Grenze und Abnahmenachweis. Hardwaresteuerung, automatische Modellpromotion und selbstgenerierte Aktionsberechtigungen sind nicht Teil dieser Etappen.
 
 ---

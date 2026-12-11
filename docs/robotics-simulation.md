@@ -182,6 +182,78 @@ vollständig ausgewertet, nicht bestanden. Der Versuch misst keine
 Verarbeitungslatenz. Bei weiteren Änderungen diese Seeds nicht mehr als
 unabhängige Prüfung verwenden.
 
+## Stresstest und zusätzliche Rechenzeit
+
+Für `marker-refinement-stress/1` blieben beide Solver und die Konfliktregel
+unverändert. Neue relative Blickwinkel entstanden durch Marker-Neigungen von
+−18°, 2° und 55° gegenüber demselben Kameraträger. Getestet wurden unabhängige
+gaußsche Pixelfehler je Ecke mit Standardabweichung (x, y): niedrig
+(0,08; 0,08), hoch (0,50; 0,50) und richtungsabhängig (0,12; 0,60).
+Innerhalb einer Rauschbedingung sehen beide Varianten nachweislich identische
+Pixel. Dieselben vier neuen Seeds (2053, 2063, 2069, 2081) werden über die
+Rauschbedingungen gepaart: 8 Wiederholungen je Zelle, 1.440 Paare insgesamt.
+Keine Änderungen an Schwelle oder Solver nach dieser Auswertung.
+
+| Eingebrachter Fehler (je 288 Paare) | Art der Fehlentscheidung | IPPE | IPPE + LM |
+|---|---|---:|---:|
+| Keiner | Fehlalarm | 40 | 10 |
+| 49 mm | Fehlalarm | 45 | 15 |
+| 4,9° | Fehlalarm | 134 | 100 |
+| 51 mm | Konflikt übersehen | 3 | 4 |
+| 5,1° | Konflikt übersehen | 12 | 15 |
+
+**Einzelfälle:** Elf von IPPE erkannte Konflikte gehen mit LM verloren,
+sieben zuvor übersehene werden erkannt. Unten jeweils gemessener Abstand und
+Winkel vor/nach der Verfeinerung; die Zeilen sind über Rauschen, Seed und ID
+eindeutig. Bei niedrigem Rauschen ging kein zuvor erkannter Konflikt verloren.
+
+| Rauschen | Seed / Paar-ID | Neigung | Eingriff | Winkel vorher / nachher (°) | Abstand vorher / nachher (mm) |
+|---|---|---:|---|---:|---:|
+| hoch | 2053 / p0006_b | 2° | 5,1° | 7,75 / 4,79 | 1,71 / 2,44 |
+| hoch | 2053 / p0010_b | 2° | 5,1° | 8,33 / 4,66 | 3,68 / 2,57 |
+| hoch | 2053 / p0027_b | 2° | 5,1° | 8,05 / 4,96 | 3,84 / 5,90 |
+| hoch | 2053 / p0049_b | 2° | 51 mm | 5,75 / 1,59 | 49,09 / 49,50 |
+| hoch | 2063 / p0076_b | −18° | 5,1° | 5,10 / 4,95 | 4,36 / 3,05 |
+| hoch | 2069 / p0064_b | 2° | 51 mm | 8,63 / 2,30 | 48,55 / 49,95 |
+| hoch | 2081 / p0030_b | 55° | 51 mm | 0,90 / 1,04 | 50,02 / 49,88 |
+| richtungsabhängig | 2053 / p0010_b | 2° | 5,1° | 6,53 / 4,97 | 0,75 / 1,80 |
+| richtungsabhängig | 2053 / p0027_b | 2° | 5,1° | 6,45 / 4,86 | 2,69 / 3,84 |
+| richtungsabhängig | 2069 / p0066_b | −18° | 5,1° | 5,17 / 4,99 | 0,75 / 0,74 |
+| richtungsabhängig | 2081 / p0096_b | −18° | 5,1° | 5,22 / 4,91 | 0,98 / 0,72 |
+
+Bei zwei der drei 51-mm-Verluste hatte IPPE **nur wegen des geschätzten
+Winkels** Alarm ausgelöst; beide Schätzer blieben beim Abstand unter 50 mm.
+Im dritten Fall kippte der Abstand selbst von 50,02 auf 49,88 mm. Das erklärt
+die konkrete Entscheidung, nicht die Ursache eines realen Kalibrierfehlers.
+
+**Zeitmessung je Kamerabild** auf Intel Xeon W-2133, Linux/WSL2, OpenCV
+4.14.0.94, ein OpenCV-Thread. Gemessen mit monotoner Wanduhr um den
+Solveraufruf einschließlich Ergebnisprüfung, ohne Simulation, Replay, I/O oder
+Frame-Transformation. Nach 128 Aufwärmaufrufen je Variante: 2.880 identische
+Pixelbeobachtungen, sechs Durchgänge in gemischter Reihenfolge; jede Variante
+startet bei jedem Bild dreimal zuerst. 17.280 Messungen je Variante:
+
+| Dauer in µs | p50 | p95 | p99 |
+|---|---:|---:|---:|
+| IPPE | 15,9 | 36,4 | 55,0 |
+| IPPE + LM | 103,7 | 230,1 | 382,2 |
+| Mehrzeit, je Bild und Durchgang gepaart | 85,0 | 199,8 | 340,7 |
+
+Der Median der gepaarten Mehrzeit lag je Durchgang zwischen 78 und 98 µs.
+Dies ist weder eine Ende-zu-Ende-Latenz noch eine Echtzeitgarantie. **Keine
+Übernahme:** Weniger Fehlalarme allein erfüllen das unveränderte Ziel nicht.
+
+```bash
+docker compose -f compose.robotics-sim.yaml run --build --rm --entrypoint python sim /opt/osip/marker_lab/stress.py --output /output/mein-stresstest
+```
+
+Neuen Zielordner verwenden. `report.json` enthält alle Zellen und Hashes;
+`changed-verdicts.json` enthält alle Urteilswechsel (neu übersehen:
+`before == "tp" && after == "fn"`). `latency-ns.npy` enthält die Rohzeiten
+als int64-Nanosekunden [Durchgang, Kamerabild, Variante (IPPE, LM)]; Bildindex
+folgt der Reihenfolge von Rauschbedingungen, Seeds, Paaren und Kameras A/B
+im Lauf. Der Zeitbefund gilt nur für diese Maschine und Last.
+
 ## Nächster Realitätsabgleich
 
 1. Vor Lieferung: bisheriges Werkzeug auf denselben Simulationsaufnahmen auswerten. In beiden Armen Fehlalarme, übersehene Konflikte und menschliche Diagnosezeit getrennt berichten.

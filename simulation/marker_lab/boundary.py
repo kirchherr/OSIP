@@ -57,7 +57,8 @@ def local_yaw(quat: list[float], degrees: float) -> list[float]:
 def generate_boundary(
     seed: int,
     *,
-    noise_px: float = NOISE_PX,
+    noise_px: float | tuple[float, float] = NOISE_PX,
+    tilts: tuple[int, ...] = TILTS,
     refine_lm: bool = False,
     record_pixels: Callable[[bytes], None] | None = None,
 ) -> tuple[bytes, Labels, list[dict[str, Any]]]:
@@ -66,11 +67,11 @@ def generate_boundary(
     records = descriptors()
     frames = []
     labels = {}
-    models = {tilt: scene(tilt) for tilt in TILTS}
+    models = {tilt: scene(tilt) for tilt in tilts}
     states = {tilt: mj.MjData(model) for tilt, model in models.items()}
     for data in states.values():
         data.qpos[0] = 0.08
-    schedule = [(tilt, case) for tilt in TILTS for case in CASES] * REPEATS
+    schedule = [(tilt, case) for tilt in tilts for case in CASES] * REPEATS
     rng.shuffle(schedule)
     for i, (tilt, case) in enumerate(schedule):
         model, data = models[tilt], states[tilt]
@@ -115,9 +116,25 @@ def generate_boundary(
     )
 
 
-def run_seed(folder: Path, seed: int, *, refine_lm: bool = False) -> dict[str, Any]:
+def run_seed(
+    folder: Path,
+    seed: int,
+    *,
+    refine_lm: bool = False,
+    noise_px: float | tuple[float, float] = NOISE_PX,
+    tilts: tuple[int, ...] = TILTS,
+    pixel_sink: Callable[[bytes], None] | None = None,
+) -> dict[str, Any]:
     pixels = hashlib.sha256()
-    raw, labels, frames = generate_boundary(seed, refine_lm=refine_lm, record_pixels=pixels.update)
+
+    def remember(raw_pixels: bytes) -> None:
+        pixels.update(raw_pixels)
+        if pixel_sink is not None:
+            pixel_sink(raw_pixels)
+
+    raw, labels, frames = generate_boundary(
+        seed, refine_lm=refine_lm, record_pixels=remember, noise_px=noise_px, tilts=tilts
+    )
     output = io.StringIO()
     with TestClient(create_pilot()) as client:
         review_trace(client, io.StringIO(raw.decode()), output)
