@@ -2036,6 +2036,8 @@ Für die Robotik-Abnahme ist das [Vergleichskit](docs/robotics-comparison.md) ve
 
 Der [Grenzversuch](docs/robotics-simulation.md#grenzversuch-5-cm-und-5-grad) ergänzt die klaren Konfliktfälle um 240 bewertete Posenpaare. An der 5°-Grenze erzeugt das simulierte Bildpunktrauschen sowohl Fehlalarme als auch übersehene Konflikte. Diese Fälle bleiben im Vergleich mit dem bisherigen Werkzeug erhalten; sie sind kein Anlass, die Profilschwelle nachträglich auf die Testdaten abzustimmen.
 
+Die [gepaarte Prüfung einer Pose-Verfeinerung](docs/robotics-simulation.md#weniger-fehlalarme-bei-5-grad) mit acht neuen Seeds senkte die Zahl der Fehlalarme bei 4,9° von 71 auf 47. Bei 5,1° blieb die Zahl übersehener Konflikte bei 23, allerdings wurden drei zuvor erkannte Konflikte verfehlt. Die Variante bleibt experimentell. Vor einer Übernahme: neue Blickwinkel und Rauschbedingungen prüfen, Latenz messen und mit internen Aufnahmen bestätigen.
+
 Der [Review](docs/concept-review-2026-12-07.md) nennt für jeden Befund Implementierungsstelle, Grenze und Abnahmenachweis. Hardwaresteuerung, automatische Modellpromotion und selbstgenerierte Aktionsberechtigungen sind nicht Teil dieser Etappen.
 
 ---

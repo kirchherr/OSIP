@@ -8,6 +8,7 @@ import math
 import platform
 import sys
 from collections import Counter
+from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
 from statistics import mean
@@ -46,6 +47,9 @@ def estimate(
     rng: np.random.Generator,
     noise_px: float,
     map_bias_m: float,
+    *,
+    refine_lm: bool = False,
+    record_pixels: Callable[[bytes], None] | None = None,
 ) -> tuple[list[float], list[float]]:
     camera = model.camera(cam)
     width, height = model.cam_resolution[camera.id]
@@ -61,9 +65,15 @@ def estimate(
     pixels += rng.normal(0, noise_px, size=pixels.shape)
     if np.any(pixels < 0) or np.any(pixels >= [width, height]):
         raise ValueError("marker outside camera image in reference scene")
+    if record_pixels is not None:
+        record_pixels(pixels.astype("<f8").tobytes())
     ok, rvec, tvec = cv2.solvePnP(corners, pixels, intrinsics, None, flags=cv2.SOLVEPNP_IPPE_SQUARE)
     if not ok or tvec[2, 0] <= 0:
         raise ValueError("no positive-depth marker pose")
+    if refine_lm:
+        rvec, tvec = cv2.solvePnPRefineLM(corners, pixels, intrinsics, None, rvec, tvec)
+        if not (np.isfinite(rvec).all() and np.isfinite(tvec).all() and tvec[2, 0] > 0):
+            raise ValueError("invalid refined marker pose")
     world_from_cv = world_from_gl @ np.diag([1.0, -1.0, -1.0])
     xyz = origin + world_from_cv @ tvec.ravel() + [map_bias_m, 0, 0]
     rot = world_from_cv @ cv2.Rodrigues(rvec)[0]

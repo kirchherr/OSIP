@@ -1,12 +1,14 @@
 """Fixed, simulation-only pose tolerance experiment; no profile tuning."""
 
 import argparse
+import hashlib
 import io
 import json
 import math
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +55,11 @@ def local_yaw(quat: list[float], degrees: float) -> list[float]:
 
 
 def generate_boundary(
-    seed: int, *, noise_px: float = NOISE_PX
+    seed: int,
+    *,
+    noise_px: float = NOISE_PX,
+    refine_lm: bool = False,
+    record_pixels: Callable[[bytes], None] | None = None,
 ) -> tuple[bytes, Labels, list[dict[str, Any]]]:
     rng = np.random.default_rng(seed)
     clock = SimulatedClock()
@@ -73,7 +79,16 @@ def generate_boundary(
         offset, yaw, truth = CASES[case]
         poses = []
         for cam in "ab":
-            xyz, quat = estimate(model, data, cam, rng, noise_px, offset if cam == "b" else 0)
+            xyz, quat = estimate(
+                model,
+                data,
+                cam,
+                rng,
+                noise_px,
+                offset if cam == "b" else 0,
+                refine_lm=refine_lm,
+                record_pixels=record_pixels,
+            )
             if cam == "b":
                 quat = local_yaw(quat, yaw)
             poses.append((xyz, quat))
@@ -100,8 +115,9 @@ def generate_boundary(
     )
 
 
-def run_seed(folder: Path, seed: int) -> dict[str, Any]:
-    raw, labels, frames = generate_boundary(seed)
+def run_seed(folder: Path, seed: int, *, refine_lm: bool = False) -> dict[str, Any]:
+    pixels = hashlib.sha256()
+    raw, labels, frames = generate_boundary(seed, refine_lm=refine_lm, record_pixels=pixels.update)
     output = io.StringIO()
     with TestClient(create_pilot()) as client:
         review_trace(client, io.StringIO(raw.decode()), output)
@@ -132,6 +148,7 @@ def run_seed(folder: Path, seed: int) -> dict[str, Any]:
     return {
         "seed": seed,
         "pairs": len(frames),
+        "pixel_sha256": pixels.hexdigest(),
         "by_case": counts,
         "files": {p.name: digest(p.read_bytes()) for p in sorted(folder.iterdir())},
     }

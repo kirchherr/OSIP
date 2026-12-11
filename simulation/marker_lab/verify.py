@@ -8,8 +8,9 @@ from pathlib import Path
 
 import mujoco as mj
 import numpy as np
-from boundary import CASES, REPEATS, TILTS, generate_boundary, run_seed
+from boundary import CASES, REPEATS, SEEDS, TILTS, generate_boundary, run_seed
 from omnisense_pilot_study.study import freeze, replay
+from refinement import HOLDOUT, paired
 from run import SCENE, estimate, generate, run
 
 
@@ -110,6 +111,23 @@ class MarkerLabTests(unittest.TestCase):
                 (folder / "simulation-responses.jsonl").read_bytes(),
                 (folder / "osip-responses.jsonl").read_bytes(),
             )
+
+    def test_refined_geometry_and_split(self):
+        self.assertTrue(set(SEEDS).isdisjoint(HOLDOUT))
+        _, _, rows = generate_boundary(SEEDS[0], noise_px=0, refine_lm=True)
+        for row in rows:
+            dx, yaw, _ = CASES[row["case"]]
+            self.assertAlmostEqual(row["estimated_separation_m"], dx, delta=0.00001)
+            self.assertAlmostEqual(row["estimated_separation_deg"], yaw, delta=0.001)
+
+    def test_paired_swapped_misses(self):
+        a = {"id": "a", "tilt_deg": 25, "case": "5.1deg", "outcome": "fn"}
+        b = {**a, "id": "b", "outcome": "tp"}
+        result = paired([a, b], [{**a, "outcome": "tp"}, {**b, "outcome": "fn"}])["5.1deg"]
+        self.assertEqual((result["fn"], result["lost"], result["recovered"]), (1, 1, 1))
+        for bad in ([b, a], [a], [a, {**b, "outcome": "tn"}]):
+            with self.assertRaises(ValueError):
+                paired([a, b], bad)
 
 
 if __name__ == "__main__":

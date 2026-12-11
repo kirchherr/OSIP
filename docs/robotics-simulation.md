@@ -137,6 +137,51 @@ Studienleitung. Den zweiten Werkzeugarm nicht durch synthetische Ergebnisse
 ersetzen. Änderungen an der Entscheidungsregel auf anderen Entwicklungsfällen
 prüfen; die veröffentlichten Seeds sind keine unangetastete Testmenge mehr.
 
+## Weniger Fehlalarme bei 5 Grad?
+
+`marker-refinement/1` vergleicht den bisherigen IPPE-Schätzer mit IPPE plus
+[OpenCV-Levenberg-Marquardt-Verfeinerung](https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html).
+Die Verfeinerung minimiert den Reprojektionsfehler pro Kamera anhand derselben
+vier Eckpunkte; sie bekommt weder Referenzpose noch Label und wartet nicht
+auf weitere Frames. Schwellen (5 cm oder 5°), Zeitstempel, Fallreihenfolge,
+Fehlerinjektion und OSIP-Replay bleiben gleich. Der Versuch bricht ab, wenn
+die SHA-256-Prüfsummen der verrauschten Eingabepixel beider Varianten abweichen
+oder die bewerteten Paare nicht zusammenpassen.
+
+Vorab festgelegt: Bei 4,9° muss die Zahl der Fehlalarme sinken, bei 5,1° darf
+die Zahl der übersehenen Konflikte nicht steigen. Zusätzlich wird geprüft,
+ob **jeder einzelne zuvor erkannte** Konflikt weiterhin erkannt wird.
+Das zweite Kriterium ist strenger als gleiche Gesamtsensitivität.
+
+| Stichprobe | Fehlalarme bei 4,9°: bisher / verfeinert | Übersehen bei 5,1°: bisher / verfeinert | Neu übersehen / zurückgewonnen |
+| --- | ---: | ---: | ---: |
+| Entwicklung, 2 bekannte Seeds, je 48 Paare pro Winkelfall | 18 / 15 | 6 / 6 | 1 / 1 |
+| Prüfung, 8 neue Seeds, je 192 Paare pro Winkelfall | 71 / 47 | 23 / 23 | 3 / 3 |
+
+Die Fehlalarmrate auf den neuen 4,9°-Fällen sank von 37,0 % auf 24,5 %.
+Bei 5,1° erkannten beide Varianten 169 von 192 Konflikten. Die drei
+Kontrollfälle (kein Fehler, 49 mm, 51 mm; zusammen 576 Paare) blieben alle
+korrekt. Damit ist das Zählkriterium in diesem Versuch erfüllt, das strengere
+Einzelfallkriterium nicht. **Keine Umstellung des Standardpiloten.** Neue
+Seeds prüfen hier neues Rauschen und eine neue Fallreihenfolge, nicht neue
+Kameras oder eine neue Störungsverteilung. Gleiche Fehlzahlen belegen weder
+statistische Nichtunterlegenheit noch Sicherheit an der Hardware.
+
+Reproduktion (jeweils neuer Zielordner; Linux-Dateirechte wie oben):
+
+```bash
+docker compose -f compose.robotics-sim.yaml run --build --rm --entrypoint python sim /opt/osip/marker_lab/refinement.py --split development --output /output/mein-lm-dev
+docker compose -f compose.robotics-sim.yaml run --rm --entrypoint python sim /opt/osip/marker_lab/refinement.py --split holdout --output /output/mein-lm-test
+```
+
+`report.json` enthält den Paarvergleich pro Fall und Seed sowie Quell- und
+Artefakthashes. Die Unterordner für IPPE und LM enthalten Aufnahmen, Labels,
+OSIP-Antworten und `pairs.json`; über Seed und Paar-ID lassen sich verlorene
+und zurückgewonnene Konflikte einzeln nachvollziehen. Status 0 bedeutet
+vollständig ausgewertet, nicht bestanden. Der Versuch misst keine
+Verarbeitungslatenz. Bei weiteren Änderungen diese Seeds nicht mehr als
+unabhängige Prüfung verwenden.
+
 ## Nächster Realitätsabgleich
 
 1. Vor Lieferung: bisheriges Werkzeug auf denselben Simulationsaufnahmen auswerten. In beiden Armen Fehlalarme, übersehene Konflikte und menschliche Diagnosezeit getrennt berichten.
